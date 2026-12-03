@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KC Small Business Pulse</title>
+<meta name="description" content="Every SBA 7(a) and 504 loan to a Kansas City, Missouri small business since FY2010, mapped by ZIP code.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #ffffff; --panel: #ffffff; --ink: #1a1a1a; --muted: #777; --rule: #ddd; --soft: #f7f7f4;
+  --accent: #1f5fbf; --accent-soft: #eef3fb; --hi: #d9480f; --hi-soft: #fff4ee; --gold: #9a6b00; --gold-soft: #fbf3dc;
+  --display: "EB Garamond", "Times New Roman", Georgia, serif;
+  --body: "EB Garamond", "Times New Roman", Georgia, serif;
+  --mono: "IBM Plex Mono", "Courier New", monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; display: grid; grid-template-columns: 440px 1fr; }
+aside { height: 100%; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--rule); display: flex; flex-direction: column; }
+.head { padding: 18px 20px 12px; border-bottom: 1px solid var(--rule); }
+h1 { font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1.1; margin: 0 0 6px; }
+.lede { margin: 0 0 8px; color: #555; font-size: 15.5px; line-height: 1.45; }
+.about { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.about a { color: var(--ink); }
+.controls { padding: 14px 20px 4px; display: grid; gap: 10px; position: sticky; top: 0; background: var(--panel); z-index: 5; border-bottom: 1px solid var(--rule); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); width: 58px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.seg button { font: 500 12px var(--mono); color: var(--ink); background: var(--panel); border: 0; padding: 6px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+select { font: inherit; font-size: 15px; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; flex: 1; min-width: 0; }
+.scope { font-size: 14px; color: #555; min-height: 22px; padding-bottom: 8px; }
+.scope b { color: var(--ink); }
+.scope button { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 2px 8px; margin-left: 6px; cursor: pointer; color: var(--ink); }
+button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 22px; }
+h2 { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.tile { background: var(--panel); padding: 10px 12px; }
+.tile b { display: block; font-family: var(--display); font-size: 28px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 13.5px; color: #555; }
+.note { font-size: 13.5px; color: #555; line-height: 1.45; margin: 8px 0 0; }
+.bars { display: grid; gap: 4px; }
+.bar { display: grid; grid-template-columns: 44px 1fr 92px; align-items: center; gap: 8px; font-size: 12px; }
+.bar .y { font-family: var(--mono); color: var(--muted); }
+.bar .track { height: 12px; background: var(--soft); border-radius: 2px; overflow: hidden; }
+.bar .fill { display: block; height: 100%; background: var(--accent); }
+.bar .v { font-family: var(--mono); text-align: right; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th { text-align: right; font-weight: 500; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 4px; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+td { text-align: right; padding: 7px 4px; border-bottom: 1px solid var(--rule); }
+th:first-child, td:first-child { text-align: left; }
+tbody.click tr { cursor: pointer; }
+tbody.click tr:hover { background: var(--accent-soft); }
+tr.sel td { background: var(--hi-soft); }
+.tabs { display: inline-flex; gap: 2px; margin-bottom: 6px; }
+.tabs button { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 4px 8px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.callout { background: var(--gold-soft); border-left: 3px solid var(--gold); padding: 10px 12px; font-size: 14.5px; line-height: 1.45; }
+.callout b { font-family: var(--display); font-size: 22px; }
+.foot { font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.55; padding: 12px 20px 16px; margin-top: auto; border-top: 1px solid var(--rule); }
+.foot a { color: var(--ink); }
+#map { height: 100%; }
+.home-btn { position: fixed; top: 12px; right: 12px; z-index: 1200; background: #fff; color: #15202e; border: 1px solid #15202e; padding: 6px 12px; font: 500 12px/1 "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
+.home-btn:hover { background: #15202e; color: #fff; }
+.map-key { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 6px 10px; font: 11px var(--mono); color: var(--muted); line-height: 1.5; }
+.pop { font-family: var(--body); font-size: 14.5px; min-width: 200px; }
+.pop .n { font-family: var(--display); font-size: 20px; font-weight: 700; line-height: 1.15; margin-bottom: 4px; }
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 4px 0 0; }
+.pop dt { color: var(--muted); }
+.pop dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.loading { padding: 20px; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+@media (max-width: 760px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 45% 55%; }
+  aside { order: 2; border-right: none; border-top: 1px solid var(--rule); }
+  .map-key { display: none; }
+}
+</style>
+</head>
+<body>
+<a class="home-btn" href="/">← Home</a>
+<aside>
+  <div class="head">
+    <h1>KC Small Business Pulse</h1>
+    <p class="lede">Every SBA 7(a) and 504 loan to a Kansas City, Missouri small business since FY2010: where the money goes, which industries it backs, and which longtime owners may be nearing a handoff.</p>
+    <div class="about"><a href="../">Wilson Selzer</a> · Updated monthly from public SBA data</div>
+  </div>
+
+  <div class="controls">
+    <div class="row"><span class="lbl">Years</span>
+      <div class="seg" id="period" role="group" aria-label="Fiscal years">
+        <button data-from="2010" aria-pressed="true">FY2010–26</button>
+        <button data-from="2020" aria-pressed="false">FY2020–26</button>
+        <button data-from="2024" aria-pressed="false">FY2024–26</button>
+      </div>
+    </div>
+    <div class="row"><span class="lbl">Industry</span><select id="sector" aria-label="Industry"><option value="">All industries</option></select></div>
+    <div class="scope" id="scope" aria-live="polite"></div>
+  </div>
+
+  <div class="body" id="body"><div class="loading">Loading SBA loans…</div></div>
+
+  <div class="foot">
+    Source: U.S. Small Business Administration <a href="https://data.sba.gov/dataset/7a-504-foia">7(a) &amp; 504 FOIA data</a>, loans to businesses with a Kansas City, MO address. Canceled loans excluded. Jobs are the jobs supported that borrowers reported at approval. "Longtime owners" are businesses whose first SBA loan was 10+ years ago, a rough signal for upcoming succession. ZIP codes approximate neighborhoods and don't follow council district lines. <span id="asof"></span>
+  </div>
+</aside>
+<div id="map" role="region" aria-label="Map of SBA lending by ZIP code"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const DATA = "/kc-sba-loan-map/data/";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = n => Math.round(n).toLocaleString("en-US");
+const money = n => n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e8 ? 0 : 1) + "M" : n >= 1e3 ? "$" + Math.round(n / 1e3) + "K" : "$" + num(n);
+const pct = x => (x * 100).toFixed(x < 0.1 ? 1 : 0) + "%";
+const isNew = l => /^(Startup|New)/.test(l.age || "");
+
+const state = { from: 2010, sector: "", zip: "", zipView: "most" };
+let LOANS = [], ZIPS = {}, map, layer;
+
+function summarize(rows) {
+  const s = { n: rows.length, amt: 0, jobs: 0, startups: 0, own: 0, closed: 0, chg: 0, biz: new Set(), lt: new Set() };
+  for (const l of rows) {
+    s.amt += l.amount; s.jobs += l.jobs || 0;
+    if (isNew(l)) s.startups++;
+    if (l.age === "Change of Ownership") s.own++;
+    if (l.status === "Paid in full" || l.status === "Charged off") s.closed++;
+    if (l.status === "Charged off") s.chg++;
+    s.biz.add(l.bkey); if (l.longtime) s.lt.add(l.bkey);
+  }
+  return s;
+}
+function groupBy(rows, key) {
+  const g = new Map();
+  for (const l of rows) { const k = key(l); if (!g.has(k)) g.set(k, []); g.get(k).push(l); }
+  return g;
+}
+const base = () => LOANS.filter(l => l.fy >= state.from && (!state.sector || l.sector === state.sector));
+
+function render() {
+  const rows = base();
+  const scoped = state.zip ? rows.filter(l => l.zip === state.zip) : rows;
+  const s = summarize(scoped);
+  const fyTo = Math.max(...LOANS.map(l => l.fy));
+  $("scope").innerHTML = `Showing <b>${state.zip ? "ZIP " + esc(state.zip) : "all of Kansas City, MO"}</b>` +
+    (state.sector ? ` · <b>${esc(state.sector)}</b>` : "") + ` · FY${state.from}–${String(fyTo).slice(2)}` +
+    (state.zip ? `<button id="clearzip">Clear ZIP</button>` : "");
+  if (state.zip) $("clearzip").onclick = () => { state.zip = ""; render(); fitCity(); };
+
+  // Trend by fiscal year
+  const byFy = groupBy(scoped, l => l.fy);
+  const years = []; for (let y = state.from; y <= fyTo; y++) years.push(y);
+  const maxN = Math.max(1, ...years.map(y => (byFy.get(y) || []).length));
+  const bars = years.map(y => { const r = byFy.get(y) || []; const a = r.reduce((t, l) => t + l.amount, 0);
+    return `<div class="bar" title="FY${y}: ${r.length} loans, ${money(a)}"><span class="y">FY${String(y).slice(2)}</span><span class="track"><span class="fill" style="width:${(r.length / maxN * 100).toFixed(1)}%"></span></span><span class="v">${r.length} · ${money(a)}</span></div>`; }).join("");
+
+  // Industries
+  const bySec = [...groupBy(scoped, l => l.sector || "Other")].map(([k, r]) => ({ k, ...summarize(r) })).sort((a, b) => b.n - a.n);
+  const secRows = bySec.slice(0, 12).map(x => `<tr${state.sector ? "" : ` data-sector="${esc(x.k)}" tabindex="0"`}><td>${esc(x.k)}</td><td>${num(x.n)}</td><td>${money(x.amt)}</td><td>${num(x.jobs)}</td><td>${x.closed >= 10 ? pct(x.chg / x.closed) : "–"}</td></tr>`).join("");
+
+  // ZIPs (citywide view only)
+  let zipBlock = "";
+  if (!state.zip) {
+    const zs = [...groupBy(rows, l => l.zip)].map(([z, r]) => ({ z, ...summarize(r) }));
+    const sorted = zs.sort((a, b) => state.zipView === "most" ? b.n - a.n || b.amt - a.amt : a.n - b.n || a.amt - b.amt).slice(0, 10);
+    zipBlock = `<section><h2>Lending by ZIP code</h2>
+      <div class="tabs" id="zipview"><button data-v="most" aria-pressed="${state.zipView === "most"}">Most loans</button><button data-v="fewest" aria-pressed="${state.zipView === "fewest"}">Fewest loans</button></div>
+      <table><thead><tr><th>ZIP</th><th>Loans</th><th>Dollars</th><th>Jobs</th><th>New biz</th></tr></thead>
+      <tbody class="click" id="ziptbl">${sorted.map(x => `<tr data-zip="${x.z}" tabindex="0"><td>${x.z}</td><td>${num(x.n)}</td><td>${money(x.amt)}</td><td>${num(x.jobs)}</td><td>${num(x.startups)}</td></tr>`).join("")}</tbody></table>
+      <p class="note">Commercial districts naturally draw more loans. Comparing ZIPs fairly means dividing by the number of businesses in each one, which the city's business license data could supply. Click a ZIP or a bubble on the map to see it alone.</p></section>`;
+  }
+
+  // Lenders
+  const lenders = [...groupBy(scoped, l => l.lender)].map(([k, r]) => ({ k, n: r.length, amt: r.reduce((t, l) => t + l.amount, 0) })).sort((a, b) => b.n - a.n).slice(0, 6);
+
+  // Succession watch
+  const ltBySec = [...groupBy(scoped.filter(l => l.longtime), l => l.sector || "Other")].map(([k, r]) => ({ k, n: new Set(r.map(l => l.bkey)).size })).sort((a, b) => b.n - a.n).slice(0, 5);
+
+  $("body").innerHTML = `
+    <section><div class="tiles">
+      <div class="tile"><b>${num(s.n)}</b><span>SBA loans</span></div>
+      <div class="tile"><b>${money(s.amt)}</b><span>in financing</span></div>
+      <div class="tile"><b>${num(s.jobs)}</b><span>jobs supported at approval</span></div>
+      <div class="tile"><b>${num(s.startups)}</b><span>loans to new or startup businesses</span></div>
+    </div>
+    <p class="note">${num(s.biz.size)} distinct businesses. ${num(s.own)} loans financed a change of ownership. ${s.closed >= 10 ? pct(s.chg / s.closed) + " of closed-out loans were charged off." : ""}</p></section>
+
+    <section><h2>Loans per fiscal year</h2><div class="bars">${bars}</div></section>
+
+    ${zipBlock}
+
+    <section><h2>By industry</h2>
+      <table><thead><tr><th>Industry</th><th>Loans</th><th>Dollars</th><th>Jobs</th><th title="Charged off, as a share of loans that are paid in full or charged off">Chg-off</th></tr></thead>
+      <tbody class="${state.sector ? "" : "click"}" id="sectbl">${secRows}</tbody></table>
+      <p class="note">Charge-off rate counts only loans that have closed out (paid in full or charged off), shown when there are at least 10.</p></section>
+
+    <section><h2>Succession watch</h2>
+      <div class="callout"><b>${num(s.lt.size)}</b> ${state.zip ? "businesses in this ZIP" : "Kansas City businesses"} in this view first borrowed from SBA 10+ years ago. Owners this tenured are the ones most likely to sell, hand off or close in the next few years, taking jobs with them if there's no plan.</div>
+      ${ltBySec.length ? `<table style="margin-top:8px"><thead><tr><th>Industry</th><th>Longtime owners</th></tr></thead><tbody>${ltBySec.map(x => `<tr><td>${esc(x.k)}</td><td>${num(x.n)}</td></tr>`).join("")}</tbody></table>` : ""}
+    </section>
+
+    <section><h2>Most active lenders</h2>
+      <table><thead><tr><th>Lender</th><th>Loans</th><th>Dollars</th></tr></thead>
+      <tbody>${lenders.map(x => `<tr><td>${esc(x.k.replace(/,? National Association$/i, ""))}</td><td>${num(x.n)}</td><td>${money(x.amt)}</td></tr>`).join("")}</tbody></table></section>`;
+
+  const zv = $("zipview");
+  if (zv) zv.onclick = e => { const v = e.target.dataset.v; if (v) { state.zipView = v; render(); } };
+  const pickZip = e => { const tr = e.target.closest("tr[data-zip]"); if (tr) { state.zip = tr.dataset.zip; render(); focusZip(); } };
+  const zt = $("ziptbl"); if (zt) { zt.onclick = pickZip; zt.onkeydown = e => { if (e.key === "Enter") pickZip(e); }; }
+  const pickSec = e => { const tr = e.target.closest("tr[data-sector]"); if (tr) { state.sector = tr.dataset.sector; $("sector").value = state.sector; render(); } };
+  const st = $("sectbl"); st.onclick = pickSec; st.onkeydown = e => { if (e.key === "Enter") pickSec(e); };
+
+  drawMap(rows);
+}
+
+function drawMap(rows) {
+  if (layer) layer.remove();
+  layer = L.layerGroup().addTo(map);
+  const g = groupBy(rows, l => l.zip);
+  const maxN = Math.max(1, ...[...g.values()].map(r => r.length));
+  for (const [z, r] of g) {
+    const c = ZIPS[z]; if (!c) continue;
+    const s = summarize(r), sel = z === state.zip;
+    const m = L.circleMarker([c.lat, c.lng], {
+      radius: 5 + 26 * Math.sqrt(r.length / maxN),
+      color: sel ? "#d9480f" : "#1f5fbf", weight: sel ? 3 : 1.2,
+      fillColor: sel ? "#d9480f" : "#1f5fbf", fillOpacity: sel ? .45 : .28
+    }).addTo(layer);
+    m.bindTooltip(`ZIP ${z}: ${num(s.n)} loans · ${money(s.amt)}`);
+    m.bindPopup(`<div class="pop"><div class="n">ZIP ${z}</div><dl>
+      <dt>SBA loans</dt><dd>${num(s.n)}</dd><dt>Financing</dt><dd>${money(s.amt)}</dd>
+      <dt>Jobs supported</dt><dd>${num(s.jobs)}</dd><dt>New businesses</dt><dd>${num(s.startups)}</dd>
+      <dt>Longtime owners</dt><dd>${num(s.lt.size)}</dd></dl></div>`);
+    m.on("click", () => { if (state.zip !== z) { state.zip = z; render(); } });
+  }
+}
+function fitCity() { const ll = Object.values(ZIPS).map(c => [c.lat, c.lng]); if (ll.length) map.fitBounds(ll, { padding: [30, 30] }); }
+function focusZip() { const c = ZIPS[state.zip]; if (c) map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 12), { duration: .6 }); }
+
+function init() {
+  map = L.map("map", { preferCanvas: true, zoomControl: true }).setView([39.07, -94.56], 11);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles &copy; Esri" }).addTo(map);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(map);
+  const key = L.control({ position: "bottomleft" });
+  key.onAdd = () => { const d = L.DomUtil.create("div", "map-key"); d.innerHTML = "Bubble size = number of SBA loans in the ZIP<br>Click a bubble to focus the panel on it"; return d; };
+  key.addTo(map);
+
+  Promise.all([fetch(DATA + "loans.json").then(r => r.json()), fetch(DATA + "meta.json").then(r => r.json()).catch(() => null)]).then(([all, meta]) => {
+    LOANS = all.filter(l => l.state === "MO" && String(l.city).toLowerCase() === "kansas city" && l.zip);
+    const pts = {};
+    for (const l of LOANS) if (l.lat && l.lng) { const p = pts[l.zip] ||= { lat: 0, lng: 0, n: 0 }; p.lat += l.lat; p.lng += l.lng; p.n++; }
+    for (const [z, p] of Object.entries(pts)) ZIPS[z] = { lat: p.lat / p.n, lng: p.lng / p.n };
+    const sectors = [...new Set(LOANS.map(l => l.sector).filter(Boolean))].sort();
+    $("sector").insertAdjacentHTML("beforeend", sectors.map(x => `<option>${esc(x)}</option>`).join(""));
+    if (meta && meta.asof) $("asof").textContent = "Data through " + new Date(meta.asof + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + ".";
+    render(); fitCity();
+  }).catch(() => { $("body").innerHTML = `<div class="loading">Couldn't load the loan data. Try refreshing.</div>`; });
+
+  $("period").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    state.from = +b.dataset.from; [...$("period").children].forEach(x => x.setAttribute("aria-pressed", x === b)); render(); };
+  $("sector").onchange = e => { state.sector = e.target.value; render(); };
+}
+init();
+</script>
+</body>
+</html>
