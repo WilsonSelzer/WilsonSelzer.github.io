@@ -47,6 +47,11 @@ h2 { font-size: 21px; font-weight: 700; margin: 0 0 6px; }
 .big b { font-size: clamp(36px, 4.4vw, 46px); line-height: 1; color: var(--low); font-variant-numeric: lining-nums tabular-nums; }
 .big span { font-size: 15px; color: var(--text); margin-top: 4px; }
 .gap p { margin: 0; color: var(--text); }
+.types .t { display: grid; grid-template-columns: minmax(0, 1fr) 46px 34%; align-items: center; gap: 10px; font-size: 16.5px; padding: 3px 0; }
+.types .t span:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.types .t i { display: block; height: 8px; background: #8a8a86; border-radius: 1px; }
+.types .small { margin-top: 6px; }
+.pop b { font-size: 16px; } .pop { font: 15px/1.4 var(--serif); }
 .key { background: rgba(255,255,255,.92); padding: 4px 10px; font: 15px var(--serif); color: var(--ink); border-radius: 2px; }
 .key i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #1a1a1a; margin-right: 6px; vertical-align: 1px; }
 #map { height: 100%; background: #f4f3ef; }
@@ -82,6 +87,11 @@ h2 { font-size: 21px; font-weight: 700; margin: 0 0 6px; }
     <tbody id="rows"><tr><td colspan="4" class="load">Loading…</td></tr></tbody>
   </table>
   <p class="sum" id="sum"></p>
+  <section class="types">
+    <h2 id="typesHead">What kinds of businesses</h2>
+    <div id="types"></div>
+    <p class="small">Click any dot on the map to see that loan.</p>
+  </section>
   <details>
     <summary>How this was made</summary>
     <p class="small">Loans: every SBA 7(a) and 504 loan to a business with a Kansas City, MO address, from the U.S. Small Business Administration's <a href="https://data.sba.gov/dataset/7a-504-foia">public loan data</a> (federal fiscal years, which end Sept. 30). Each address was placed in a council district with the U.S. Census geocoder; <span id="placed"></span>. Businesses: holders of a current city business license located inside city limits, from <a href="https://data.kcmo.org">Open Data KC</a><span id="licdate"></span>. Doctors, dentists and lawyers are licensed by the state, so they aren't counted. District lines are the ones in effect since 2023. Updated monthly.</p>
@@ -95,7 +105,9 @@ h2 { font-size: 21px; font-weight: 700; margin: 0 0 6px; }
 const DATA = "/kc-sba-loan-map/data/";
 const $ = id => document.getElementById(id);
 const num = n => Math.round(n).toLocaleString("en-US");
-let loans = [], civic, districts, geo = {}, map, layer, dots, from = 2010, pick = null;
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : "$" + Math.round(n / 1e3) + "K";
+let loans = [], civic, districts, geo = {}, map, rend, layer, dots, from = 2010, pick = null;
 
 function stats() {
   const ld = civic.loan_district, biz = civic.licenses.by_district;
@@ -143,6 +155,11 @@ function render() {
     $("gapD").textContent = "~$" + r5(missing * avg / 1e6) + "M";
     $("gapText").textContent = `That's how much more Districts 3 and 5 would have gotten ${from === 2010 ? "since 2010" : "in the last 3 years"} if their businesses borrowed at the same rate as the rest of the city, using their average loan size of $${Math.round(avg / 1e3)}K.`;
   }
+  const scope = loans.filter(l => l.fy >= from && (!pick || String(civic.loan_district[l.id]) === pick));
+  const cnt = {}; for (const l of scope) { const k = l.sector || "Other"; cnt[k] = (cnt[k] || 0) + 1; }
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5), tmax = top.length ? top[0][1] : 1;
+  $("typesHead").textContent = `What kinds of businesses${pick ? " in District " + pick : ""}`;
+  $("types").innerHTML = top.map(([k, n]) => `<div class="t"><span>${esc(k)}</span><span>${n}</span><i style="width:${(n / tmax * 100).toFixed(0)}%"></i></div>`).join("");
   draw(s, max, gap ? lowSet : []);
   drawDots();
 }
@@ -151,6 +168,7 @@ function draw(s, max, lowSet) {
   if (layer) layer.remove();
   const by = Object.fromEntries(s.map(x => [x.d, x]));
   layer = L.geoJSON(districts, {
+    renderer: rend,
     style: f => { const x = by[f.properties.district], on = pick === String(f.properties.district);
       return { color: on ? "#1a1a1a" : "#fff", weight: on ? 3 : 1.5, fillColor: lowSet.includes(String(f.properties.district)) ? "#c4501b" : "#2a5ea8", fillOpacity: .15 + .6 * (x ? x.rate / max : 0) }; },
     onEachFeature: (f, lyr) => {
@@ -163,17 +181,21 @@ function draw(s, max, lowSet) {
 function drawDots() {
   if (dots) dots.remove();
   dots = L.layerGroup();
-  const rend = L.canvas({ padding: .3 });
   for (const l of loans) {
     if (l.fy < from) continue;
     const g = geo[l.id]; if (!g || g.miss) continue;
-    L.circleMarker([g.lat, g.lng], { renderer: rend, radius: 2.6, stroke: false, fillColor: "#1a1a1a", fillOpacity: .6, interactive: false }).addTo(dots);
+    const when = l.date ? new Date(l.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "FY" + l.fy;
+    L.circleMarker([g.lat, g.lng], { renderer: rend, radius: 2.8, stroke: false, fillColor: "#1a1a1a", fillOpacity: .6 })
+      .bindPopup(`<div class="pop"><b>${esc(l.industry || l.sector || "Business")}</b><br>${money(l.amount || 0)} SBA loan · ${when}</div>`)
+      .addTo(dots);
   }
   dots.addTo(map);
 }
 function select(d) { pick = pick === d ? null : d; render(); }
 
+// One canvas for districts and dots, so a click on a dot opens the dot and a click elsewhere picks the district
 map = L.map("map", { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
+rend = L.canvas({ padding: .3, tolerance: 5 });
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 15, attribution: "Tiles &copy; Esri" }).addTo(map);
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 15, pane: "shadowPane" }).addTo(map);
 
@@ -185,7 +207,7 @@ Promise.all(["loans.json", "civic.json", "council_districts.geojson", "geocode_c
     if (c.licenses.updated) $("licdate").textContent = ", as of " + new Date(c.licenses.updated + "T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" });
     map.fitBounds(L.geoJSON(g).getBounds(), { padding: [16, 16] });
     const key = L.control({ position: "bottomleft" });
-    key.onAdd = () => { const d = L.DomUtil.create("div", "key"); d.innerHTML = "<i></i>One SBA loan"; return d; };
+    key.onAdd = () => { const d = L.DomUtil.create("div", "key"); d.innerHTML = "<i></i>One SBA loan · click for details"; return d; };
     key.addTo(map);
     render();
   })
