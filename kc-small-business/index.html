@@ -160,6 +160,8 @@ const bizDist = d => CIVIC && CIVIC.licenses.by_district[d] ? CIVIC.licenses.by_
 const rateOk = () => CIVIC && !state.sector;
 const per100 = (n, biz) => biz >= MIN_BIZ ? n / biz * 100 : null;
 const fmtRate = r => r == null ? "–" : r.toFixed(1);
+// Per-business rates count only loans geocoded inside city limits, to match the in-city license counts
+const rateN = rows => CIVIC ? rows.filter(l => distOf(l) != null).length : rows.length;
 
 function render() {
   const rows = base();
@@ -177,7 +179,7 @@ function render() {
   let bizLine = "";
   if (rateOk()) {
     const biz = state.district ? bizDist(state.district) : state.zip ? bizZip(state.zip) : CIVIC.licenses.total_current;
-    const r = per100(s.n, biz);
+    const r = per100(rateN(scoped), biz);
     bizLine = biz ? ` <b>${num(biz)}</b> licensed businesses here${r != null ? `, so <b>${fmtRate(r)}</b> SBA loans per 100 businesses over ${span}` : ""}.` : "";
   }
 
@@ -203,7 +205,7 @@ function render() {
       <tbody class="click" id="disttbl">${ds.map(x => `<tr data-d="${x.d}" tabindex="0"><td>District ${x.d}</td><td>${num(x.n)}</td><td>${money(x.amt)}</td><td>${num(x.jobs)}</td>${rateOk() ? `<td>${num(x.biz)}</td><td>${fmtRate(x.rate)}</td>` : ""}</tr>`).join("")}</tbody></table>
       <p class="note">${rateOk() ? "Per 100 biz divides SBA loans by the businesses holding a current city license in each district, so districts of different sizes compare fairly. " : "Clear the industry filter to see loans per 100 licensed businesses. "}Click a district to see it alone.</p></section>`;
   } else if (!state.zip && !state.district) {
-    const zs = [...groupBy(rows, l => l.zip)].map(([z, r]) => ({ z, ...summarize(r), rate: rateOk() ? per100(r.length, bizZip(z)) : null }));
+    const zs = [...groupBy(rows, l => l.zip)].map(([z, r]) => ({ z, ...summarize(r), rate: rateOk() ? per100(rateN(r), bizZip(z)) : null }));
     const lowRate = rateOk();
     let sorted;
     if (state.zipView === "most") sorted = zs.sort((a, b) => b.n - a.n || b.amt - a.amt);
@@ -292,14 +294,14 @@ function drawMap(rows) {
 
   const g = groupBy(rows, l => l.zip);
   if (ZIPGEO) {
-    const val = z => { const n = (g.get(z) || []).length; return rateOk() ? per100(n, bizZip(z)) ?? 0 : n; };
+    const val = z => { const r = g.get(z) || []; return rateOk() ? per100(rateN(r), bizZip(z)) ?? 0 : r.length; };
     const vmax = Math.max(1e-9, ...ZIPGEO.features.map(f => val(f.properties.zip)));
     L.geoJSON(ZIPGEO, {
       style: f => { const z = f.properties.zip, sel = z === state.zip, v = val(z);
         return { color: sel ? "#d9480f" : "#15202e", weight: sel ? 3 : .7, opacity: sel ? 1 : .55,
                  fillColor: "#1f5fbf", fillOpacity: v ? .07 + .6 * Math.sqrt(v / vmax) : .02 }; },
       onEachFeature: (f, lyr) => {
-        const z = f.properties.zip, r = g.get(z) || [], s = summarize(r), rt = rateOk() ? per100(r.length, bizZip(z)) : null;
+        const z = f.properties.zip, r = g.get(z) || [], s = summarize(r), rt = rateOk() ? per100(rateN(r), bizZip(z)) : null;
         lyr.bindTooltip(`ZIP ${z}: ${num(s.n)} loans · ${money(s.amt)}${rt != null ? ` · ${fmtRate(rt)} per 100 biz` : ""}`, { sticky: true });
         lyr.on("click", () => { if (state.zip !== z) { state.zip = z; state.district = ""; render(); } });
       }
@@ -310,7 +312,7 @@ function drawMap(rows) {
   const maxN = Math.max(1, ...[...g.values()].map(r => r.length));
   for (const [z, r] of g) {
     const c = ZIPS[z]; if (!c) continue;
-    const s = summarize(r), sel = z === state.zip, rt = rateOk() ? per100(r.length, bizZip(z)) : null;
+    const s = summarize(r), sel = z === state.zip, rt = rateOk() ? per100(rateN(r), bizZip(z)) : null;
     const m = L.circleMarker([c.lat, c.lng], {
       radius: 5 + 26 * Math.sqrt(r.length / maxN),
       color: sel ? "#d9480f" : "#1f5fbf", weight: sel ? 3 : 1.2,
@@ -367,7 +369,7 @@ function init() {
       $("georow").classList.remove("hide");
       const lu = civic.licenses.updated ? new Date(civic.licenses.updated + "T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "";
       $("civicsrc").innerHTML = `; city business licenses and council districts (effective 2023) from <a href="https://data.kcmo.org">Open Data KC</a>${lu ? `, licenses as of ${lu}` : ""}`;
-      $("civicnote").textContent = `Licensed businesses are license holders located inside city limits with a license current for ${civic.licenses.current_from} or later; professions licensed by the state (doctors, dentists, lawyers) are generally exempt from the city license. Loans are placed in districts by geocoding their street address with the U.S. Census geocoder (${num(civic.geocode.in_district)} of ${num(civic.geocode.kcmo_loans)} placed).`;
+      $("civicnote").textContent = `Licensed businesses are license holders located inside city limits with a license current for ${civic.licenses.current_from} or later; professions licensed by the state (doctors, dentists, lawyers) are generally exempt from the city license. Loans are placed in districts by geocoding their street address with the U.S. Census geocoder: ${num(civic.geocode.in_district)} of ${num(civic.geocode.kcmo_loans)} land inside city limits, and per-business rates count only those.`;
     }
     const sectors = [...new Set(LOANS.map(l => l.sector).filter(Boolean))].sort();
     $("sector").insertAdjacentHTML("beforeend", sectors.map(x => `<option>${esc(x)}</option>`).join(""));
