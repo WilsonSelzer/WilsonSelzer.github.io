@@ -115,7 +115,7 @@ tr.sel td { background: var(--hi-soft); }
   <div class="body" id="body"><div class="loading">Loading SBA loans…</div></div>
 
   <div class="foot">
-    Sources: U.S. Small Business Administration <a href="https://data.sba.gov/dataset/7a-504-foia">7(a) &amp; 504 FOIA data</a>, loans to businesses with a Kansas City, MO address, canceled loans excluded<span id="civicsrc"></span>.<br><br>
+    Sources: U.S. Small Business Administration <a href="https://data.sba.gov/dataset/7a-504-foia">7(a) &amp; 504 FOIA data</a>, loans to businesses with a Kansas City, MO address, canceled loans excluded<span id="civicsrc"></span>. ZIP shapes: U.S. Census Bureau ZIP Code Tabulation Areas.<br><br>
     Jobs are the jobs supported that borrowers reported at approval. "Longtime owners" are businesses whose first SBA loan was 10+ years ago, a rough signal for upcoming succession. <span id="civicnote">ZIP codes approximate neighborhoods and don't follow council district lines.</span> <span id="asof"></span>
   </div>
 </aside>
@@ -133,7 +133,7 @@ const isNew = l => /^(Startup|New)/.test(l.age || "");
 const MIN_BIZ = 50;   // don't compute a per-business rate for ZIPs with fewer licensed businesses than this
 
 const state = { from: 2010, sector: "", zip: "", district: "", geo: "zip", zipView: "most" };
-let LOANS = [], ZIPS = {}, CIVIC = null, DISTRICTS = null, map, layer, distLayer;
+let LOANS = [], ZIPS = {}, CIVIC = null, DISTRICTS = null, ZIPGEO = null, map, layer, distLayer;
 
 function summarize(rows) {
   const s = { n: rows.length, amt: 0, jobs: 0, startups: 0, own: 0, closed: 0, chg: 0, biz: new Set(), lt: new Set() };
@@ -214,7 +214,7 @@ function render() {
       <div class="tabs" id="zipview"><button data-v="most" aria-pressed="${state.zipView === "most"}">Most loans</button><button data-v="fewest" aria-pressed="${state.zipView === "fewest"}">${fewLabel}</button></div>
       <table><thead><tr><th>ZIP</th><th>Loans</th><th>Dollars</th><th>Jobs</th>${rateHead || "<th>New biz</th>"}</tr></thead>
       <tbody class="click" id="ziptbl">${sorted.slice(0, 10).map(x => `<tr data-zip="${x.z}" tabindex="0"><td>${x.z}</td><td>${num(x.n)}</td><td>${money(x.amt)}</td><td>${num(x.jobs)}</td><td>${rateHead ? fmtRate(x.rate) : num(x.startups)}</td></tr>`).join("")}</tbody></table>
-      <p class="note">${lowRate ? `Per 100 biz divides SBA loans by the businesses holding a current city license in that ZIP (ZIPs with at least ${MIN_BIZ}). It shows where SBA lending is thin relative to the businesses that are there.` : "Commercial districts naturally draw more loans. Comparing ZIPs fairly means dividing by the number of businesses in each one."} Click a ZIP or a bubble on the map to see it alone.</p></section>`;
+      <p class="note">${lowRate ? `Per 100 biz divides SBA loans by the businesses holding a current city license in that ZIP (ZIPs with at least ${MIN_BIZ}). It shows where SBA lending is thin relative to the businesses that are there.` : "Commercial districts naturally draw more loans. Comparing ZIPs fairly means dividing by the number of businesses in each one."} Click a ZIP here or on the map to see it alone.</p></section>`;
   }
 
   // Lenders
@@ -291,6 +291,22 @@ function drawMap(rows) {
   if (state.geo === "district" && DISTRICTS) return;
 
   const g = groupBy(rows, l => l.zip);
+  if (ZIPGEO) {
+    const val = z => { const n = (g.get(z) || []).length; return rateOk() ? per100(n, bizZip(z)) ?? 0 : n; };
+    const vmax = Math.max(1e-9, ...ZIPGEO.features.map(f => val(f.properties.zip)));
+    L.geoJSON(ZIPGEO, {
+      style: f => { const z = f.properties.zip, sel = z === state.zip, v = val(z);
+        return { color: sel ? "#d9480f" : "#15202e", weight: sel ? 3 : .7, opacity: sel ? 1 : .55,
+                 fillColor: "#1f5fbf", fillOpacity: v ? .07 + .6 * Math.sqrt(v / vmax) : .02 }; },
+      onEachFeature: (f, lyr) => {
+        const z = f.properties.zip, r = g.get(z) || [], s = summarize(r), rt = rateOk() ? per100(r.length, bizZip(z)) : null;
+        lyr.bindTooltip(`ZIP ${z}: ${num(s.n)} loans · ${money(s.amt)}${rt != null ? ` · ${fmtRate(rt)} per 100 biz` : ""}`, { sticky: true });
+        lyr.on("click", () => { if (state.zip !== z) { state.zip = z; state.district = ""; render(); } });
+      }
+    }).addTo(layer);
+    if (distLayer) distLayer.bringToFront();
+    return;
+  }
   const maxN = Math.max(1, ...[...g.values()].map(r => r.length));
   for (const [z, r] of g) {
     const c = ZIPS[z]; if (!c) continue;
@@ -310,10 +326,15 @@ function drawMap(rows) {
   }
 }
 function fitCity() {
+  if (ZIPGEO && !DISTRICTS) return map.fitBounds(L.geoJSON({ type: "FeatureCollection", features: ZIPGEO.features.filter(f => ZIPS[f.properties.zip]) }).getBounds(), { padding: [20, 20] });
   if (DISTRICTS) return map.fitBounds(L.geoJSON(DISTRICTS).getBounds(), { padding: [20, 20] });
   const ll = Object.values(ZIPS).map(c => [c.lat, c.lng]); if (ll.length) map.fitBounds(ll, { padding: [30, 30] });
 }
-function focusZip() { const c = ZIPS[state.zip]; if (c) map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 12), { duration: .6 }); }
+function focusZip() {
+  const f = ZIPGEO && ZIPGEO.features.find(f => f.properties.zip === state.zip);
+  if (f) return map.flyToBounds(L.geoJSON(f).getBounds(), { padding: [40, 40], duration: .6, maxZoom: 13 });
+  const c = ZIPS[state.zip]; if (c) map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 12), { duration: .6 });
+}
 function focusDistrict() {
   const f = DISTRICTS && DISTRICTS.features.find(f => String(f.properties.district) === state.district);
   if (f) map.flyToBounds(L.geoJSON(f).getBounds(), { padding: [30, 30], duration: .6 });
@@ -322,6 +343,7 @@ function updateKey() {
   const k = document.querySelector(".map-key"); if (!k) return;
   k.innerHTML = state.geo === "district" && DISTRICTS
     ? (rateOk() ? "Darker = more SBA loans per 100 licensed businesses" : "Darker = more SBA loans") + "<br>Click a district to focus the panel on it"
+    : ZIPGEO ? (rateOk() ? "Darker = more SBA loans per 100 licensed businesses" : "Darker = more SBA loans in the ZIP") + "<br>Click a ZIP to focus the panel on it"
     : "Bubble size = number of SBA loans in the ZIP<br>Click a bubble to focus the panel on it";
 }
 
@@ -334,7 +356,8 @@ function init() {
   key.addTo(map);
 
   const opt = u => fetch(DATA + u).then(r => r.ok ? r.json() : null).catch(() => null);
-  Promise.all([fetch(DATA + "loans.json").then(r => r.json()), opt("meta.json"), opt("civic.json"), opt("council_districts.geojson")]).then(([all, meta, civic, districts]) => {
+  Promise.all([fetch(DATA + "loans.json").then(r => r.json()), opt("meta.json"), opt("civic.json"), opt("council_districts.geojson"), fetch("zips.geojson").then(r => r.ok ? r.json() : null).catch(() => null)]).then(([all, meta, civic, districts, zipgeo]) => {
+    if (zipgeo && zipgeo.features) ZIPGEO = zipgeo;
     LOANS = all.filter(l => l.state === "MO" && String(l.city).toLowerCase() === "kansas city" && l.zip);
     const pts = {};
     for (const l of LOANS) if (l.lat && l.lng) { const p = pts[l.zip] ||= { lat: 0, lng: 0, n: 0 }; p.lat += l.lat; p.lng += l.lng; p.n++; }
