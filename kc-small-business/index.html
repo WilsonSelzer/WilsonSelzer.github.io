@@ -3,387 +3,158 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KC Small Business Pulse</title>
-<meta name="description" content="Every SBA 7(a) and 504 loan to a Kansas City, Missouri small business since FY2010, mapped by ZIP code.">
+<title>Where SBA lending goes in Kansas City</title>
+<meta name="description" content="SBA-backed small business loans per 100 licensed businesses, by Kansas City council district.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg: #ffffff; --panel: #ffffff; --ink: #1a1a1a; --muted: #777; --rule: #ddd; --soft: #f7f7f4;
-  --accent: #1f5fbf; --accent-soft: #eef3fb; --hi: #d9480f; --hi-soft: #fff4ee; --gold: #9a6b00; --gold-soft: #fbf3dc;
-  --display: "EB Garamond", "Times New Roman", Georgia, serif;
-  --body: "EB Garamond", "Times New Roman", Georgia, serif;
-  --mono: "IBM Plex Mono", "Courier New", monospace;
-}
-* { box-sizing: border-box; }
+:root { --ink: #1a1a1a; --text: #4a4a4a; --muted: #858585; --rule: #e2e2de; --blue: #2a5ea8; --low: #c4501b; --serif: "EB Garamond", Georgia, "Times New Roman", serif; }
+* { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; display: grid; grid-template-columns: 440px 1fr; }
-aside { height: 100%; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--rule); display: flex; flex-direction: column; }
-.head { padding: 18px 20px 12px; border-bottom: 1px solid var(--rule); }
-h1 { font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1.1; margin: 0 0 6px; }
-.lede { margin: 0 0 8px; color: #555; font-size: 15.5px; line-height: 1.45; }
-.about { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.about a { color: var(--ink); }
-.controls { padding: 14px 20px 4px; display: grid; gap: 10px; position: sticky; top: 0; background: var(--panel); z-index: 5; border-bottom: 1px solid var(--rule); }
-.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); width: 58px; }
-.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
-.seg button { font: 500 12px var(--mono); color: var(--ink); background: var(--panel); border: 0; padding: 6px 12px; cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--rule); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-select { font: inherit; font-size: 15px; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; flex: 1; min-width: 0; }
-.scope { font-size: 14px; color: #555; min-height: 22px; padding-bottom: 8px; }
-.scope b { color: var(--ink); }
-.scope button { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 2px 8px; margin-left: 6px; cursor: pointer; color: var(--ink); }
-button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 22px; }
-h2 { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
-.tile { background: var(--panel); padding: 10px 12px; }
-.tile b { display: block; font-family: var(--display); font-size: 28px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.tile span { font-size: 13.5px; color: #555; }
-.note { font-size: 13.5px; color: #555; line-height: 1.45; margin: 8px 0 0; }
-.bars { display: grid; gap: 4px; }
-.bar { display: grid; grid-template-columns: 44px 1fr 92px; align-items: center; gap: 8px; font-size: 12px; }
-.bar .y { font-family: var(--mono); color: var(--muted); }
-.bar .track { height: 12px; background: var(--soft); border-radius: 2px; overflow: hidden; }
-.bar .fill { display: block; height: 100%; background: var(--accent); }
-.bar .v { font-family: var(--mono); text-align: right; color: var(--muted); }
-table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
-th { text-align: right; font-weight: 500; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 4px; border-bottom: 1px solid var(--ink); white-space: nowrap; }
-td { text-align: right; padding: 7px 4px; border-bottom: 1px solid var(--rule); }
+body { font: 18px/1.5 var(--serif); color: var(--ink); background: #fff; display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); }
+aside { overflow-y: auto; padding: 32px 36px 28px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 22px; }
+.back { font-size: 15px; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+h1 { font-size: clamp(28px, 3.2vw, 36px); line-height: 1.12; font-weight: 700; margin: 0; text-wrap: balance; }
+.dek { color: var(--text); margin: 0; }
+.switch { display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; padding: 3px; align-self: flex-start; }
+.switch button { font: 500 16px var(--serif); border: 0; background: none; color: var(--ink); padding: 6px 16px; border-radius: 999px; cursor: pointer; min-height: 38px; }
+.switch button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+button:focus-visible, a:focus-visible, tr:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 17px; }
+th { font-weight: 500; font-size: 14px; color: var(--muted); text-align: right; padding: 0 6px 6px; border-bottom: 1px solid var(--ink); }
 th:first-child, td:first-child { text-align: left; }
-tbody.click tr { cursor: pointer; }
-tbody.click tr:hover { background: var(--accent-soft); }
-tr.sel td { background: var(--hi-soft); }
-.tabs { display: inline-flex; gap: 2px; margin-bottom: 6px; }
-.tabs button { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 4px 8px; cursor: pointer; }
-.tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-.callout { background: var(--gold-soft); border-left: 3px solid var(--gold); padding: 10px 12px; font-size: 14.5px; line-height: 1.45; }
-.callout b { font-family: var(--display); font-size: 22px; }
-.foot { font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.55; padding: 12px 20px 16px; margin-top: auto; border-top: 1px solid var(--rule); }
-.foot a { color: var(--ink); }
-#map { height: 100%; }
-.home-btn { position: fixed; top: 12px; right: 12px; z-index: 1200; background: #fff; color: #15202e; border: 1px solid #15202e; padding: 6px 12px; font: 500 12px/1 "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
-.home-btn:hover { background: #15202e; color: #fff; }
-.map-key { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 6px 10px; font: 11px var(--mono); color: var(--muted); line-height: 1.5; }
-.pop { font-family: var(--body); font-size: 14.5px; min-width: 200px; }
-.pop .n { font-family: var(--display); font-size: 20px; font-weight: 700; line-height: 1.15; margin-bottom: 4px; }
-.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 4px 0 0; }
-.pop dt { color: var(--muted); }
-.pop dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.hide { display: none !important; }
-.leaflet-tooltip.dlabel { background: rgba(255,255,255,.85); border: 0; box-shadow: none; font: 600 12px var(--mono); color: #15202e; padding: 1px 5px; }
-.leaflet-tooltip.dlabel::before { display: none; }
-.loading { padding: 20px; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+td { padding: 9px 6px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+tbody tr { cursor: pointer; }
+tbody tr:hover, tbody tr.on { background: #f3f5f9; }
+td.rate { width: 42%; }
+.bar { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.bar i { display: block; height: 10px; background: var(--blue); border-radius: 1px; }
+tr.lo .bar i { background: var(--low); }
+tr.lo td:first-child { color: var(--low); font-weight: 600; }
+.sum { margin: 0; color: var(--text); }
+.sum b { color: var(--ink); }
+.small { font-size: 14.5px; color: var(--muted); line-height: 1.5; margin: 0; }
+.small a { color: inherit; }
+details summary { cursor: pointer; font-size: 15px; color: var(--muted); }
+details[open] summary { margin-bottom: 6px; }
+#map { height: 100%; background: #f4f3ef; }
+.leaflet-tooltip.lbl { background: rgba(255,255,255,.9); border: 0; box-shadow: none; font: 600 14px var(--serif); color: var(--ink); padding: 0 6px; }
+.leaflet-tooltip.lbl::before { display: none; }
+.load { color: var(--muted); }
 @media (max-width: 760px) {
-  body { grid-template-columns: 1fr; grid-template-rows: 45% 55%; }
-  aside { order: 2; border-right: none; border-top: 1px solid var(--rule); }
-  .map-key { display: none; }
+  body { grid-template-columns: 1fr; grid-template-rows: 46vh auto; height: auto; }
+  html, body { height: auto; }
+  #map { grid-row: 1; height: 46vh; }
+  aside { grid-row: 2; border-right: 0; padding: 22px 18px 28px; overflow: visible; }
 }
 </style>
 </head>
 <body>
-<a class="home-btn" href="/">← Home</a>
 <aside>
-  <div class="head">
-    <h1>KC Small Business Pulse</h1>
-    <p class="lede">Every SBA 7(a) and 504 loan to a Kansas City, Missouri small business since FY2010: where the money goes, which industries it backs, and which longtime owners may be nearing a handoff.</p>
-    <div class="about"><a href="../">Wilson Selzer</a> · Updated monthly from public SBA data</div>
+  <a class="back" href="/">← Wilson Selzer</a>
+  <div>
+    <h1 id="head">Where does small business lending go in Kansas City?</h1>
   </div>
-
-  <div class="controls">
-    <div class="row"><span class="lbl">Years</span>
-      <div class="seg" id="period" role="group" aria-label="Fiscal years">
-        <button data-from="2010" aria-pressed="true">FY2010–26</button>
-        <button data-from="2020" aria-pressed="false">FY2020–26</button>
-        <button data-from="2024" aria-pressed="false">FY2024–26</button>
-      </div>
-    </div>
-    <div class="row"><span class="lbl">Industry</span><select id="sector" aria-label="Industry"><option value="">All industries</option></select></div>
-    <div class="row hide" id="georow"><span class="lbl">Map by</span>
-      <div class="seg" id="geo" role="group" aria-label="Map by">
-        <button data-g="district" aria-pressed="true">Council district</button>
-        <button data-g="zip" aria-pressed="false">ZIP code</button>
-      </div>
-    </div>
-    <div class="scope" id="scope" aria-live="polite"></div>
+  <p class="dek">SBA loans are bank loans partly backed by the federal government, meant to help small businesses that might not get a regular loan. This counts them for every Kansas City council district, per 100 businesses that hold a city license.</p>
+  <div class="switch" id="span" role="group" aria-label="Time period">
+    <button data-from="2010" aria-pressed="true">Since 2010</button>
+    <button data-from="2024" aria-pressed="false">Last 3 years</button>
   </div>
-
-  <div class="body" id="body"><div class="loading">Loading SBA loans…</div></div>
-
-  <div class="foot">
-    Sources: U.S. Small Business Administration <a href="https://data.sba.gov/dataset/7a-504-foia">7(a) &amp; 504 FOIA data</a>, loans to businesses with a Kansas City, MO address, canceled loans excluded<span id="civicsrc"></span>. ZIP shapes: U.S. Census Bureau ZIP Code Tabulation Areas.<br><br>
-    Jobs are the jobs supported that borrowers reported at approval. "Longtime owners" are businesses whose first SBA loan was 10+ years ago, a rough signal for upcoming succession. <span id="civicnote">ZIP codes approximate neighborhoods and don't follow council district lines.</span> <span id="asof"></span>
-  </div>
+  <table>
+    <thead><tr><th>District</th><th>SBA loans</th><th>Businesses</th><th>Loans per 100 businesses</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="4" class="load">Loading…</td></tr></tbody>
+  </table>
+  <p class="sum" id="sum"></p>
+  <details>
+    <summary>How this was made</summary>
+    <p class="small">Loans: every SBA 7(a) and 504 loan to a business with a Kansas City, MO address, from the U.S. Small Business Administration's <a href="https://data.sba.gov/dataset/7a-504-foia">public loan data</a> (federal fiscal years, which end Sept. 30). Each address was placed in a council district with the U.S. Census geocoder; <span id="placed"></span>. Businesses: holders of a current city business license located inside city limits, from <a href="https://data.kcmo.org">Open Data KC</a><span id="licdate"></span>. Doctors, dentists and lawyers are licensed by the state, so they aren't counted. District lines are the ones in effect since 2023. Updated monthly.</p>
+  </details>
 </aside>
-<div id="map" role="region" aria-label="Map of SBA lending in Kansas City"></div>
+<div id="map" role="img" aria-label="Map of Kansas City council districts shaded by SBA loans per 100 businesses"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+{
 const DATA = "/kc-sba-loan-map/data/";
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const num = n => Math.round(n).toLocaleString("en-US");
-const money = n => n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e8 ? 0 : 1) + "M" : n >= 1e3 ? "$" + Math.round(n / 1e3) + "K" : "$" + num(n);
-const pct = x => (x * 100).toFixed(x < 0.1 ? 1 : 0) + "%";
-const isNew = l => /^(Startup|New)/.test(l.age || "");
-const MIN_BIZ = 50;   // don't compute a per-business rate for ZIPs with fewer licensed businesses than this
+let loans = [], civic, districts, map, layer, from = 2010, pick = null;
 
-const state = { from: 2010, sector: "", zip: "", district: "", geo: "zip", zipView: "most" };
-let LOANS = [], ZIPS = {}, CIVIC = null, DISTRICTS = null, ZIPGEO = null, map, layer, distLayer;
-
-function summarize(rows) {
-  const s = { n: rows.length, amt: 0, jobs: 0, startups: 0, own: 0, closed: 0, chg: 0, biz: new Set(), lt: new Set() };
-  for (const l of rows) {
-    s.amt += l.amount; s.jobs += l.jobs || 0;
-    if (isNew(l)) s.startups++;
-    if (l.age === "Change of Ownership") s.own++;
-    if (l.status === "Paid in full" || l.status === "Charged off") s.closed++;
-    if (l.status === "Charged off") s.chg++;
-    s.biz.add(l.bkey); if (l.longtime) s.lt.add(l.bkey);
-  }
-  return s;
+function stats() {
+  const ld = civic.loan_district, biz = civic.licenses.by_district;
+  const out = {};
+  for (const d of Object.keys(biz)) out[d] = { d, n: 0, biz: biz[d][0] };
+  for (const l of loans) { const d = ld[l.id]; if (d != null && l.fy >= from && out[d]) out[d].n++; }
+  for (const x of Object.values(out)) x.rate = x.biz ? x.n / x.biz * 100 : 0;
+  return Object.values(out).sort((a, b) => +a.d - +b.d);
 }
-function groupBy(rows, key) {
-  const g = new Map();
-  for (const l of rows) { const k = key(l); if (k == null) continue; if (!g.has(k)) g.set(k, []); g.get(k).push(l); }
-  return g;
+function words(r) {
+  if (r < .45) return "less than half";
+  if (r < .6) return "about half";
+  if (r < .75) return "about two-thirds";
+  return Math.round(r * 100) + "%";
 }
-const distOf = l => CIVIC ? CIVIC.loan_district[l.id] ?? null : null;
-const base = () => LOANS.filter(l => l.fy >= state.from && (!state.sector || l.sector === state.sector));
-// Licensed businesses (current) for a ZIP / district / the whole city. Only meaningful with no industry filter.
-const bizZip = z => CIVIC && CIVIC.licenses.by_zip[z] ? CIVIC.licenses.by_zip[z][0] : 0;
-const bizDist = d => CIVIC && CIVIC.licenses.by_district[d] ? CIVIC.licenses.by_district[d][0] : 0;
-const rateOk = () => CIVIC && !state.sector;
-const per100 = (n, biz) => biz >= MIN_BIZ ? n / biz * 100 : null;
-const fmtRate = r => r == null ? "–" : r.toFixed(1);
-// Per-business rates count only loans geocoded inside city limits, to match the in-city license counts
-const rateN = rows => CIVIC ? rows.filter(l => distOf(l) != null).length : rows.length;
 
 function render() {
-  const rows = base();
-  let scoped = rows, where = "all of Kansas City, MO", clear = "";
-  if (state.district) { scoped = rows.filter(l => String(distOf(l)) === state.district); where = "Council District " + state.district; clear = "district"; }
-  else if (state.zip) { scoped = rows.filter(l => l.zip === state.zip); where = "ZIP " + state.zip; clear = "zip"; }
-  const s = summarize(scoped);
-  const fyTo = Math.max(...LOANS.map(l => l.fy));
-  const span = `FY${state.from}–${String(fyTo).slice(2)}`;
-  $("scope").innerHTML = `Showing <b>${esc(where)}</b>` + (state.sector ? ` · <b>${esc(state.sector)}</b>` : "") + ` · ${span}` +
-    (clear ? `<button id="clearscope">Clear ${clear === "zip" ? "ZIP" : "district"}</button>` : "");
-  if (clear) $("clearscope").onclick = () => { state.zip = ""; state.district = ""; render(); fitCity(); };
-
-  // Licensed-business context for the current scope
-  let bizLine = "";
-  if (rateOk()) {
-    const biz = state.district ? bizDist(state.district) : state.zip ? bizZip(state.zip) : CIVIC.licenses.total_current;
-    const r = per100(rateN(scoped), biz);
-    bizLine = biz ? ` <b>${num(biz)}</b> licensed businesses here${r != null ? `, so <b>${fmtRate(r)}</b> SBA loans per 100 businesses over ${span}` : ""}.` : "";
-  }
-
-  // Trend by fiscal year
-  const byFy = groupBy(scoped, l => l.fy);
-  const years = []; for (let y = state.from; y <= fyTo; y++) years.push(y);
-  const maxN = Math.max(1, ...years.map(y => (byFy.get(y) || []).length));
-  const bars = years.map(y => { const r = byFy.get(y) || []; const a = r.reduce((t, l) => t + l.amount, 0);
-    return `<div class="bar" title="FY${y}: ${r.length} loans, ${money(a)}"><span class="y">FY${String(y).slice(2)}</span><span class="track"><span class="fill" style="width:${(r.length / maxN * 100).toFixed(1)}%"></span></span><span class="v">${r.length} · ${money(a)}</span></div>`; }).join("");
-
-  // Industries
-  const bySec = [...groupBy(scoped, l => l.sector || "Other")].map(([k, r]) => ({ k, ...summarize(r) })).sort((a, b) => b.n - a.n);
-  const secRows = bySec.slice(0, 12).map(x => `<tr${state.sector ? "" : ` data-sector="${esc(x.k)}" tabindex="0"`}><td>${esc(x.k)}</td><td>${num(x.n)}</td><td>${money(x.amt)}</td><td>${num(x.jobs)}</td><td>${x.closed >= 10 ? pct(x.chg / x.closed) : "–"}</td></tr>`).join("");
-
-  // Geography table: council districts or ZIPs, citywide view only
-  let geoBlock = "";
-  const rateHead = rateOk() ? `<th title="SBA loans in the selected years per 100 licensed businesses">Per 100 biz</th>` : "";
-  if (!state.zip && !state.district && state.geo === "district" && CIVIC) {
-    const ds = [...groupBy(rows, l => distOf(l))].map(([d, r]) => ({ d: String(d), ...summarize(r), biz: bizDist(String(d)) }))
-      .map(x => ({ ...x, rate: per100(x.n, x.biz) })).sort((a, b) => +a.d - +b.d);
-    geoBlock = `<section><h2>Lending by council district</h2>
-      <table><thead><tr><th>District</th><th>Loans</th><th>Dollars</th><th>Jobs</th>${rateOk() ? "<th>Licensed biz</th>" : ""}${rateHead}</tr></thead>
-      <tbody class="click" id="disttbl">${ds.map(x => `<tr data-d="${x.d}" tabindex="0"><td>District ${x.d}</td><td>${num(x.n)}</td><td>${money(x.amt)}</td><td>${num(x.jobs)}</td>${rateOk() ? `<td>${num(x.biz)}</td><td>${fmtRate(x.rate)}</td>` : ""}</tr>`).join("")}</tbody></table>
-      <p class="note">${rateOk() ? "Per 100 biz divides SBA loans by the businesses holding a current city license in each district, so districts of different sizes compare fairly. " : "Clear the industry filter to see loans per 100 licensed businesses. "}Click a district to see it alone.</p></section>`;
-  } else if (!state.zip && !state.district) {
-    const zs = [...groupBy(rows, l => l.zip)].map(([z, r]) => ({ z, ...summarize(r), rate: rateOk() ? per100(rateN(r), bizZip(z)) : null }));
-    const lowRate = rateOk();
-    let sorted;
-    if (state.zipView === "most") sorted = zs.sort((a, b) => b.n - a.n || b.amt - a.amt);
-    else if (lowRate) sorted = zs.filter(x => x.rate != null).sort((a, b) => a.rate - b.rate);
-    else sorted = zs.sort((a, b) => a.n - b.n || a.amt - b.amt);
-    const fewLabel = lowRate ? "Fewest per business" : "Fewest loans";
-    geoBlock = `<section><h2>Lending by ZIP code</h2>
-      <div class="tabs" id="zipview"><button data-v="most" aria-pressed="${state.zipView === "most"}">Most loans</button><button data-v="fewest" aria-pressed="${state.zipView === "fewest"}">${fewLabel}</button></div>
-      <table><thead><tr><th>ZIP</th><th>Loans</th><th>Dollars</th><th>Jobs</th>${rateHead || "<th>New biz</th>"}</tr></thead>
-      <tbody class="click" id="ziptbl">${sorted.slice(0, 10).map(x => `<tr data-zip="${x.z}" tabindex="0"><td>${x.z}</td><td>${num(x.n)}</td><td>${money(x.amt)}</td><td>${num(x.jobs)}</td><td>${rateHead ? fmtRate(x.rate) : num(x.startups)}</td></tr>`).join("")}</tbody></table>
-      <p class="note">${lowRate ? `Per 100 biz divides SBA loans by the businesses holding a current city license in that ZIP (ZIPs with at least ${MIN_BIZ}). It shows where SBA lending is thin relative to the businesses that are there.` : "Commercial districts naturally draw more loans. Comparing ZIPs fairly means dividing by the number of businesses in each one."} Click a ZIP here or on the map to see it alone.</p></section>`;
-  }
-
-  // Lenders
-  const lenders = [...groupBy(scoped, l => l.lender)].map(([k, r]) => ({ k, n: r.length, amt: r.reduce((t, l) => t + l.amount, 0) })).sort((a, b) => b.n - a.n).slice(0, 6);
-  // Succession watch
-  const ltBySec = [...groupBy(scoped.filter(l => l.longtime), l => l.sector || "Other")].map(([k, r]) => ({ k, n: new Set(r.map(l => l.bkey)).size })).sort((a, b) => b.n - a.n).slice(0, 5);
-
-  $("body").innerHTML = `
-    <section><div class="tiles">
-      <div class="tile"><b>${num(s.n)}</b><span>SBA loans</span></div>
-      <div class="tile"><b>${money(s.amt)}</b><span>in financing</span></div>
-      <div class="tile"><b>${num(s.jobs)}</b><span>jobs supported at approval</span></div>
-      <div class="tile"><b>${num(s.startups)}</b><span>loans to new or startup businesses</span></div>
-    </div>
-    <p class="note">${num(s.biz.size)} distinct businesses borrowed. ${num(s.own)} loans financed a change of ownership. ${s.closed >= 10 ? pct(s.chg / s.closed) + " of closed-out loans were charged off." : ""}${bizLine}</p></section>
-
-    ${geoBlock}
-
-    <section><h2>Loans per fiscal year</h2><div class="bars">${bars}</div></section>
-
-    <section><h2>By industry</h2>
-      <table><thead><tr><th>Industry</th><th>Loans</th><th>Dollars</th><th>Jobs</th><th title="Charged off, as a share of loans that are paid in full or charged off">Chg-off</th></tr></thead>
-      <tbody class="${state.sector ? "" : "click"}" id="sectbl">${secRows}</tbody></table>
-      <p class="note">Charge-off rate counts only loans that have closed out (paid in full or charged off), shown when there are at least 10.</p></section>
-
-    <section><h2>Succession watch</h2>
-      <div class="callout"><b>${num(s.lt.size)}</b> ${state.zip || state.district ? "businesses here" : "Kansas City businesses"} in this view first borrowed from SBA 10+ years ago. Owners this tenured are the ones most likely to sell, hand off or close in the next few years, taking jobs with them if there's no plan.</div>
-      ${ltBySec.length ? `<table style="margin-top:8px"><thead><tr><th>Industry</th><th>Longtime owners</th></tr></thead><tbody>${ltBySec.map(x => `<tr><td>${esc(x.k)}</td><td>${num(x.n)}</td></tr>`).join("")}</tbody></table>` : ""}
-    </section>
-
-    <section><h2>Most active lenders</h2>
-      <table><thead><tr><th>Lender</th><th>Loans</th><th>Dollars</th></tr></thead>
-      <tbody>${lenders.map(x => `<tr><td>${esc(x.k.replace(/,? National Association$/i, ""))}</td><td>${num(x.n)}</td><td>${money(x.amt)}</td></tr>`).join("")}</tbody></table></section>`;
-
-  const zv = $("zipview");
-  if (zv) zv.onclick = e => { const v = e.target.dataset.v; if (v) { state.zipView = v; render(); } };
-  const onRow = (id, attr, fn) => { const t = $(id); if (!t) return; const h = e => { const tr = e.target.closest(`tr[${attr}]`); if (tr) fn(tr.getAttribute(attr)); };
-    t.onclick = h; t.onkeydown = e => { if (e.key === "Enter") h(e); }; };
-  onRow("ziptbl", "data-zip", z => { state.zip = z; render(); focusZip(); });
-  onRow("disttbl", "data-d", d => { state.district = d; render(); focusDistrict(); });
-  onRow("sectbl", "data-sector", x => { state.sector = x; $("sector").value = x; render(); });
-
-  drawMap(rows);
+  const s = stats();
+  const lowSet = ["3", "5"];
+  const lo = s.filter(x => lowSet.includes(x.d)), rest = s.filter(x => !lowSet.includes(x.d));
+  const rLo = lo.reduce((t, x) => t + x.n, 0) / lo.reduce((t, x) => t + x.biz, 0);
+  const rRest = rest.reduce((t, x) => t + x.n, 0) / rest.reduce((t, x) => t + x.biz, 0);
+  const ratio = rLo / rRest;
+  const gap = ratio < .8;
+  $("head").textContent = gap
+    ? `Kansas City's East Side and southeast get ${words(ratio)} the small business lending of the rest of the city`
+    : "Where does small business lending go in Kansas City?";
+  const max = Math.max(...s.map(x => x.rate));
+  $("rows").innerHTML = s.map(x => `<tr data-d="${x.d}" tabindex="0" class="${gap && lowSet.includes(x.d) ? "lo" : ""}${pick === x.d ? " on" : ""}">
+    <td>District ${x.d}</td><td>${num(x.n)}</td><td>${num(x.biz)}</td>
+    <td class="rate"><span class="bar">${x.rate.toFixed(1)}<i style="width:${(x.rate / max * 60).toFixed(1)}%"></i></span></td></tr>`).join("");
+  const nLo = lo.reduce((t, x) => t + x.n, 0), nRest = rest.reduce((t, x) => t + x.n, 0);
+  $("sum").innerHTML = `Districts 3 and 5 got <b>${(rLo * 100).toFixed(1)}</b> loans per 100 businesses ${from === 2010 ? "since 2010" : "in the last 3 years"}; the rest of the city got <b>${(rRest * 100).toFixed(1)}</b>.` +
+    (from === 2010 || !gap ? "" : ` With ${nLo} and ${nRest} loans, the gap between the two groups is clear, but single districts have too few loans to compare on their own.`);
+  draw(s, max, gap ? lowSet : []);
 }
 
-function drawMap(rows) {
+function draw(s, max, lowSet) {
   if (layer) layer.remove();
-  layer = L.layerGroup().addTo(map);
-  if (distLayer) distLayer.remove();
-  if (DISTRICTS) {
-    const byD = groupBy(rows, l => distOf(l));
-    const val = d => { const n = (byD.get(+d) || []).length; return rateOk() ? per100(n, bizDist(d)) ?? 0 : n; };
-    const vmax = Math.max(1e-9, ...DISTRICTS.features.map(f => val(String(f.properties.district))));
-    const showFill = state.geo === "district";
-    distLayer = L.geoJSON(DISTRICTS, {
-      style: f => { const d = String(f.properties.district), sel = d === state.district;
-        return { color: sel ? "#d9480f" : "#15202e", weight: sel ? 3 : 1.2, opacity: showFill ? .8 : .35, dashArray: showFill ? null : "4 4",
-                 fillColor: "#1f5fbf", fillOpacity: showFill ? .08 + .5 * val(d) / vmax : 0 }; },
-      onEachFeature: (f, lyr) => {
-        const d = String(f.properties.district), r = byD.get(+d) || [], s = summarize(r), biz = bizDist(d), rt = per100(r.length, biz);
-        if (showFill) {
-          lyr.bindTooltip(`District ${d}`, { permanent: true, direction: "center", className: "dlabel" });
-          lyr.bindPopup(`<div class="pop"><div class="n">Council District ${d}</div><dl>
-            <dt>SBA loans</dt><dd>${num(s.n)}</dd><dt>Financing</dt><dd>${money(s.amt)}</dd><dt>Jobs supported</dt><dd>${num(s.jobs)}</dd>
-            ${rateOk() ? `<dt>Licensed businesses</dt><dd>${num(biz)}</dd><dt>Loans per 100 biz</dt><dd>${fmtRate(rt)}</dd>` : ""}
-            <dt>Longtime owners</dt><dd>${num(s.lt.size)}</dd></dl></div>`);
-          lyr.on("click", () => { if (state.district !== d) { state.district = d; state.zip = ""; render(); } });
-        }
-      },
-      interactive: showFill
-    }).addTo(map);
-    if (!showFill) distLayer.bringToBack();
-  }
-  if (state.geo === "district" && DISTRICTS) return;
-
-  const g = groupBy(rows, l => l.zip);
-  if (ZIPGEO) {
-    const val = z => { const r = g.get(z) || []; return rateOk() ? per100(rateN(r), bizZip(z)) ?? 0 : r.length; };
-    const vmax = Math.max(1e-9, ...ZIPGEO.features.map(f => val(f.properties.zip)));
-    L.geoJSON(ZIPGEO, {
-      style: f => { const z = f.properties.zip, sel = z === state.zip, v = val(z);
-        return { color: sel ? "#d9480f" : "#15202e", weight: sel ? 3 : .7, opacity: sel ? 1 : .55,
-                 fillColor: "#1f5fbf", fillOpacity: v ? .07 + .6 * Math.sqrt(v / vmax) : .02 }; },
-      onEachFeature: (f, lyr) => {
-        const z = f.properties.zip, r = g.get(z) || [], s = summarize(r), rt = rateOk() ? per100(rateN(r), bizZip(z)) : null;
-        lyr.bindTooltip(`ZIP ${z}: ${num(s.n)} loans · ${money(s.amt)}${rt != null ? ` · ${fmtRate(rt)} per 100 biz` : ""}`, { sticky: true });
-        lyr.on("click", () => { if (state.zip !== z) { state.zip = z; state.district = ""; render(); } });
-      }
-    }).addTo(layer);
-    if (distLayer) distLayer.bringToFront();
-    return;
-  }
-  const maxN = Math.max(1, ...[...g.values()].map(r => r.length));
-  for (const [z, r] of g) {
-    const c = ZIPS[z]; if (!c) continue;
-    const s = summarize(r), sel = z === state.zip, rt = rateOk() ? per100(rateN(r), bizZip(z)) : null;
-    const m = L.circleMarker([c.lat, c.lng], {
-      radius: 5 + 26 * Math.sqrt(r.length / maxN),
-      color: sel ? "#d9480f" : "#1f5fbf", weight: sel ? 3 : 1.2,
-      fillColor: sel ? "#d9480f" : "#1f5fbf", fillOpacity: sel ? .45 : .28
-    }).addTo(layer);
-    m.bindTooltip(`ZIP ${z}: ${num(s.n)} loans · ${money(s.amt)}`);
-    m.bindPopup(`<div class="pop"><div class="n">ZIP ${z}</div><dl>
-      <dt>SBA loans</dt><dd>${num(s.n)}</dd><dt>Financing</dt><dd>${money(s.amt)}</dd>
-      <dt>Jobs supported</dt><dd>${num(s.jobs)}</dd><dt>New businesses</dt><dd>${num(s.startups)}</dd>
-      ${rt != null ? `<dt>Loans per 100 biz</dt><dd>${fmtRate(rt)}</dd>` : ""}
-      <dt>Longtime owners</dt><dd>${num(s.lt.size)}</dd></dl></div>`);
-    m.on("click", () => { if (state.zip !== z) { state.zip = z; state.district = ""; render(); } });
-  }
-}
-function fitCity() {
-  if (ZIPGEO && !DISTRICTS) return map.fitBounds(L.geoJSON({ type: "FeatureCollection", features: ZIPGEO.features.filter(f => ZIPS[f.properties.zip]) }).getBounds(), { padding: [20, 20] });
-  if (DISTRICTS) return map.fitBounds(L.geoJSON(DISTRICTS).getBounds(), { padding: [20, 20] });
-  const ll = Object.values(ZIPS).map(c => [c.lat, c.lng]); if (ll.length) map.fitBounds(ll, { padding: [30, 30] });
-}
-function focusZip() {
-  const f = ZIPGEO && ZIPGEO.features.find(f => f.properties.zip === state.zip);
-  if (f) return map.flyToBounds(L.geoJSON(f).getBounds(), { padding: [40, 40], duration: .6, maxZoom: 13 });
-  const c = ZIPS[state.zip]; if (c) map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 12), { duration: .6 });
-}
-function focusDistrict() {
-  const f = DISTRICTS && DISTRICTS.features.find(f => String(f.properties.district) === state.district);
-  if (f) map.flyToBounds(L.geoJSON(f).getBounds(), { padding: [30, 30], duration: .6 });
-}
-function updateKey() {
-  const k = document.querySelector(".map-key"); if (!k) return;
-  k.innerHTML = state.geo === "district" && DISTRICTS
-    ? (rateOk() ? "Darker = more SBA loans per 100 licensed businesses" : "Darker = more SBA loans") + "<br>Click a district to focus the panel on it"
-    : ZIPGEO ? (rateOk() ? "Darker = more SBA loans per 100 licensed businesses" : "Darker = more SBA loans in the ZIP") + "<br>Click a ZIP to focus the panel on it"
-    : "Bubble size = number of SBA loans in the ZIP<br>Click a bubble to focus the panel on it";
-}
-
-function init() {
-  map = L.map("map", { preferCanvas: false, zoomControl: true }).setView([39.07, -94.56], 11);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles &copy; Esri" }).addTo(map);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(map);
-  const key = L.control({ position: "bottomleft" });
-  key.onAdd = () => L.DomUtil.create("div", "map-key");
-  key.addTo(map);
-
-  const opt = u => fetch(DATA + u).then(r => r.ok ? r.json() : null).catch(() => null);
-  Promise.all([fetch(DATA + "loans.json").then(r => r.json()), opt("meta.json"), opt("civic.json"), opt("council_districts.geojson"), fetch("zips.geojson").then(r => r.ok ? r.json() : null).catch(() => null)]).then(([all, meta, civic, districts, zipgeo]) => {
-    if (zipgeo && zipgeo.features) ZIPGEO = zipgeo;
-    LOANS = all.filter(l => l.state === "MO" && String(l.city).toLowerCase() === "kansas city" && l.zip);
-    const pts = {};
-    for (const l of LOANS) if (l.lat && l.lng) { const p = pts[l.zip] ||= { lat: 0, lng: 0, n: 0 }; p.lat += l.lat; p.lng += l.lng; p.n++; }
-    for (const [z, p] of Object.entries(pts)) ZIPS[z] = { lat: p.lat / p.n, lng: p.lng / p.n };
-    if (civic && civic.licenses && civic.loan_district && districts && districts.features) {
-      CIVIC = civic; DISTRICTS = districts; state.geo = "district";
-      $("georow").classList.remove("hide");
-      const lu = civic.licenses.updated ? new Date(civic.licenses.updated + "T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "";
-      $("civicsrc").innerHTML = `; city business licenses and council districts (effective 2023) from <a href="https://data.kcmo.org">Open Data KC</a>${lu ? `, licenses as of ${lu}` : ""}`;
-      $("civicnote").textContent = `Licensed businesses are license holders located inside city limits with a license current for ${civic.licenses.current_from} or later; professions licensed by the state (doctors, dentists, lawyers) are generally exempt from the city license. Loans are placed in districts by geocoding their street address with the U.S. Census geocoder: ${num(civic.geocode.in_district)} of ${num(civic.geocode.kcmo_loans)} land inside city limits, and per-business rates count only those.`;
+  const by = Object.fromEntries(s.map(x => [x.d, x]));
+  layer = L.geoJSON(districts, {
+    style: f => { const x = by[f.properties.district], on = pick === String(f.properties.district);
+      return { color: on ? "#1a1a1a" : "#fff", weight: on ? 3 : 1.5, fillColor: lowSet.includes(String(f.properties.district)) ? "#c4501b" : "#2a5ea8", fillOpacity: .15 + .6 * (x ? x.rate / max : 0) }; },
+    onEachFeature: (f, lyr) => {
+      const x = by[f.properties.district]; if (!x) return;
+      lyr.bindTooltip(`District ${x.d}`, { permanent: true, direction: "center", className: "lbl" });
+      lyr.on("click", () => select(x.d));
     }
-    const sectors = [...new Set(LOANS.map(l => l.sector).filter(Boolean))].sort();
-    $("sector").insertAdjacentHTML("beforeend", sectors.map(x => `<option>${esc(x)}</option>`).join(""));
-    if (meta && meta.asof) $("asof").textContent = "SBA data through " + new Date(meta.asof + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + ".";
-    updateKey(); render(); fitCity();
-  }).catch(() => { $("body").innerHTML = `<div class="loading">Couldn't load the loan data. Try refreshing.</div>`; });
-
-  $("period").onclick = e => { const b = e.target.closest("button"); if (!b) return;
-    state.from = +b.dataset.from; [...$("period").children].forEach(x => x.setAttribute("aria-pressed", x === b)); render(); };
-  $("sector").onchange = e => { state.sector = e.target.value; updateKey(); render(); };
-  $("geo").onclick = e => { const b = e.target.closest("button"); if (!b) return;
-    state.geo = b.dataset.g; state.zip = ""; state.district = ""; [...$("geo").children].forEach(x => x.setAttribute("aria-pressed", x === b)); updateKey(); render(); fitCity(); };
+  }).addTo(map);
 }
-init();
+function select(d) { pick = pick === d ? null : d; render(); }
+
+map = L.map("map", { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 15, attribution: "Tiles &copy; Esri" }).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 15, pane: "shadowPane" }).addTo(map);
+
+Promise.all(["loans.json", "civic.json", "council_districts.geojson"].map(f => fetch(DATA + f).then(r => { if (!r.ok) throw f; return r.json(); })))
+  .then(([all, c, g]) => {
+    civic = c; districts = g;
+    loans = all.filter(l => c.loan_district[l.id] != null);
+    $("placed").textContent = `${num(c.geocode.in_district)} of ${num(c.geocode.kcmo_loans)} landed inside city limits and are counted here`;
+    if (c.licenses.updated) $("licdate").textContent = ", as of " + new Date(c.licenses.updated + "T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    map.fitBounds(L.geoJSON(g).getBounds(), { padding: [16, 16] });
+    render();
+  })
+  .catch(() => { $("rows").innerHTML = `<tr><td colspan="4" class="load">Couldn't load the data. Try refreshing.</td></tr>`; });
+
+$("span").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+  from = +b.dataset.from; [...$("span").children].forEach(x => x.setAttribute("aria-pressed", x === b)); render(); };
+const rowPick = e => { const tr = e.target.closest("tr[data-d]"); if (tr) select(tr.dataset.d); };
+$("rows").onclick = rowPick;
+$("rows").onkeydown = e => { if (e.key === "Enter") rowPick(e); };
+}
 </script>
 </body>
 </html>
