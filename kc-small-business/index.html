@@ -40,6 +40,15 @@ tr.lo td:first-child { color: var(--low); font-weight: 600; }
 .small a { color: inherit; }
 details summary { cursor: pointer; font-size: 15px; color: var(--muted); }
 details[open] summary { margin-bottom: 6px; }
+h2 { font-size: 21px; font-weight: 700; margin: 0 0 6px; }
+.gap { padding: 2px 0 4px; }
+.big { display: flex; gap: 28px; flex-wrap: wrap; margin: 4px 0 8px; }
+.big div { display: flex; flex-direction: column; }
+.big b { font-size: clamp(36px, 4.4vw, 46px); line-height: 1; color: var(--low); font-variant-numeric: lining-nums tabular-nums; }
+.big span { font-size: 15px; color: var(--text); margin-top: 4px; }
+.gap p { margin: 0; color: var(--text); }
+.key { background: rgba(255,255,255,.92); padding: 4px 10px; font: 15px var(--serif); color: var(--ink); border-radius: 2px; }
+.key i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #1a1a1a; margin-right: 6px; vertical-align: 1px; }
 #map { height: 100%; background: #f4f3ef; }
 .leaflet-tooltip.lbl { background: rgba(255,255,255,.9); border: 0; box-shadow: none; font: 600 14px var(--serif); color: var(--ink); padding: 0 6px; }
 .leaflet-tooltip.lbl::before { display: none; }
@@ -63,6 +72,11 @@ details[open] summary { margin-bottom: 6px; }
     <button data-from="2010" aria-pressed="true">Since 2010</button>
     <button data-from="2024" aria-pressed="false">Last 3 years</button>
   </div>
+  <section class="gap" id="gap" hidden>
+    <h2>What the gap adds up to</h2>
+    <div class="big"><div><b id="gapN"></b><span>more SBA loans</span></div><div><b id="gapD"></b><span>more in financing</span></div></div>
+    <p id="gapText"></p>
+  </section>
   <table>
     <thead><tr><th>District</th><th>SBA loans</th><th>Businesses</th><th>Loans per 100 businesses</th></tr></thead>
     <tbody id="rows"><tr><td colspan="4" class="load">Loading…</td></tr></tbody>
@@ -81,7 +95,7 @@ details[open] summary { margin-bottom: 6px; }
 const DATA = "/kc-sba-loan-map/data/";
 const $ = id => document.getElementById(id);
 const num = n => Math.round(n).toLocaleString("en-US");
-let loans = [], civic, districts, map, layer, from = 2010, pick = null;
+let loans = [], civic, districts, geo = {}, map, layer, dots, from = 2010, pick = null;
 
 function stats() {
   const ld = civic.loan_district, biz = civic.licenses.by_district;
@@ -116,7 +130,21 @@ function render() {
   const nLo = lo.reduce((t, x) => t + x.n, 0), nRest = rest.reduce((t, x) => t + x.n, 0);
   $("sum").innerHTML = `Districts 3 and 5 got <b>${(rLo * 100).toFixed(1)}</b> loans per 100 businesses ${from === 2010 ? "since 2010" : "in the last 3 years"}; the rest of the city got <b>${(rRest * 100).toFixed(1)}</b>.` +
     (from === 2010 || !gap ? "" : ` With ${nLo} and ${nRest} loans, the gap between the two groups is clear, but single districts have too few loans to compare on their own.`);
+  // If Districts 3 and 5 borrowed at the rest of the city's rate
+  const bizLo = lo.reduce((t, x) => t + x.biz, 0);
+  const missing = rRest * bizLo - nLo;
+  const loLoans = loans.filter(l => l.fy >= from && lowSet.includes(String(civic.loan_district[l.id])));
+  const avg = loLoans.length ? loLoans.reduce((t, l) => t + (l.amount || 0), 0) / loLoans.length : 0;
+  const showGap = gap && missing >= 10 && avg > 0;
+  $("gap").hidden = !showGap;
+  if (showGap) {
+    const r5 = x => Math.round(x / 5) * 5;
+    $("gapN").textContent = "~" + r5(missing);
+    $("gapD").textContent = "~$" + r5(missing * avg / 1e6) + "M";
+    $("gapText").textContent = `That's how much more Districts 3 and 5 would have gotten ${from === 2010 ? "since 2010" : "in the last 3 years"} if their businesses borrowed at the same rate as the rest of the city, using their average loan size of $${Math.round(avg / 1e3)}K.`;
+  }
   draw(s, max, gap ? lowSet : []);
+  drawDots();
 }
 
 function draw(s, max, lowSet) {
@@ -132,19 +160,33 @@ function draw(s, max, lowSet) {
     }
   }).addTo(map);
 }
+function drawDots() {
+  if (dots) dots.remove();
+  dots = L.layerGroup();
+  const rend = L.canvas({ padding: .3 });
+  for (const l of loans) {
+    if (l.fy < from) continue;
+    const g = geo[l.id]; if (!g || g.miss) continue;
+    L.circleMarker([g.lat, g.lng], { renderer: rend, radius: 2.6, stroke: false, fillColor: "#1a1a1a", fillOpacity: .6, interactive: false }).addTo(dots);
+  }
+  dots.addTo(map);
+}
 function select(d) { pick = pick === d ? null : d; render(); }
 
 map = L.map("map", { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 15, attribution: "Tiles &copy; Esri" }).addTo(map);
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 15, pane: "shadowPane" }).addTo(map);
 
-Promise.all(["loans.json", "civic.json", "council_districts.geojson"].map(f => fetch(DATA + f).then(r => { if (!r.ok) throw f; return r.json(); })))
-  .then(([all, c, g]) => {
-    civic = c; districts = g;
+Promise.all(["loans.json", "civic.json", "council_districts.geojson", "geocode_cache.json"].map(f => fetch(DATA + f).then(r => { if (!r.ok) throw f; return r.json(); })))
+  .then(([all, c, g, gc]) => {
+    civic = c; districts = g; geo = gc;
     loans = all.filter(l => c.loan_district[l.id] != null);
     $("placed").textContent = `${num(c.geocode.in_district)} of ${num(c.geocode.kcmo_loans)} landed inside city limits and are counted here`;
     if (c.licenses.updated) $("licdate").textContent = ", as of " + new Date(c.licenses.updated + "T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" });
     map.fitBounds(L.geoJSON(g).getBounds(), { padding: [16, 16] });
+    const key = L.control({ position: "bottomleft" });
+    key.onAdd = () => { const d = L.DomUtil.create("div", "key"); d.innerHTML = "<i></i>One SBA loan"; return d; };
+    key.addTo(map);
     render();
   })
   .catch(() => { $("rows").innerHTML = `<tr><td colspan="4" class="load">Couldn't load the data. Try refreshing.</td></tr>`; });
