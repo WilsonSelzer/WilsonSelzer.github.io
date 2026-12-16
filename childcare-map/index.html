@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Small Miracles Market Map</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#2a2520;--mute:#6f665b;--line:#eae2d3;--soft:#faf5ea;--land:#f7f0e1;--sea:#fff;--road:#fff;--case:#d3c6ad;--red:#76684f;--own:#2a2520;--new:#2e7d5b;--oth:#a8977a;--oth2:#76684f;--tight:#e3c68f;--tight2:#eedcb8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--soft);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;padding:12px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:21px;font-weight:800;margin:0}
+.seg{display:flex;background:#f5edda;border-radius:8px;padding:3px}
+.seg button{border:0;background:none;color:var(--mute);min-height:40px;padding:0 16px;border-radius:6px;font-weight:600}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #5a46201f,0 0 0 1px var(--line)}
+.nums{display:flex;flex-wrap:wrap;gap:6px 22px;margin-left:auto;font-size:13.5px;color:var(--mute)}.nums b{font-size:19px;color:var(--ink);font-weight:800;margin-right:5px}
+main{display:grid;grid-template-columns:430px minmax(0,1fr);min-height:0}
+#panel{background:#fff;display:grid;grid-template-rows:auto minmax(0,1fr);border-right:1px solid var(--line);min-height:0}
+.ptop{padding:14px 18px 12px;border-bottom:1px solid var(--line)}
+.ptop .seg button{flex:1 1 auto;padding:0 6px;font-size:14.5px;min-height:42px}
+.ptop p{margin:10px 0 0;font-size:13.5px;color:var(--mute)}
+#list{overflow-y:auto;list-style:none;margin:0;padding:0}
+#list li{border-bottom:1px solid var(--line)}
+#list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;background:none;border:0;padding:14px 18px}
+#list button:hover{background:var(--soft)}#list button[aria-current=true]{background:var(--soft);box-shadow:inset 5px 0 0 var(--own)}
+.n{font-size:17px;font-weight:700;line-height:1.25}.r{text-align:right;font-weight:700;white-space:nowrap}.r small,.s{font-weight:400;font-size:13.5px;color:var(--mute)}
+.w{grid-column:1/-1;font-size:14px}.who{grid-column:1/-1;font-size:15px}.who b{font-weight:700}.tel{font-weight:700;color:var(--ink);white-space:nowrap}
+.proof{background:#f5edda;color:var(--ink);padding:14px 18px;font-size:14.5px}.proof b{display:block;font-size:17px}
+#mapw{position:relative;min-height:0}
+#map{position:absolute;inset:0;background:var(--land);font:inherit}
+#map.sea{background:var(--sea)}
+.leaflet-tooltip.sm{background:#fff;color:var(--ink);border:1px solid var(--case);box-shadow:0 1px 4px #5a462026;border-radius:4px;font-size:12.5px;font-weight:700;padding:3px 7px}.leaflet-tooltip.sm::before{display:none}
+.city{color:var(--mute);font-size:15px;font-weight:700;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+.rd{font-size:11.5px;font-weight:700;white-space:nowrap;color:var(--mute);pointer-events:none}.rd span{background:var(--bg);border:1px solid var(--case);border-radius:4px;padding:1px 5px;position:absolute;transform:translate(-50%,-50%)}
+.pin span{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;border:2px solid var(--bg);font-size:15px;font-weight:800;box-shadow:0 1px 5px #0005}
+.pin.ghost{display:none}.pin.ghost.on{display:block}.pin.ghost span{background:none;border:0;box-shadow:none;font-size:0}.pin.ghost.on span{width:28px;height:28px;font-size:0}.pin.g span,.num.g{background:var(--new)}.pin.on span{width:42px;height:42px;font-size:20px;outline:3px solid var(--own)}
+.num{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-size:14px;font-weight:800;margin-right:9px}
+.key{position:absolute;right:14px;bottom:14px;z-index:500;background:var(--bg);border-radius:8px;padding:10px 14px;font-size:13.5px;box-shadow:0 2px 12px #0003}
+.key label{display:flex;gap:9px;align-items:center;min-height:30px;cursor:pointer}.key input{width:17px;height:17px;accent-color:var(--own);margin:0}
+.dot{width:13px;height:13px;border-radius:50%;flex:none}
+#src{position:absolute;left:14px;bottom:14px;z-index:500;background:var(--bg);border-radius:8px;box-shadow:0 2px 12px #0003;max-width:min(560px,calc(100% - 290px));font-size:13px}
+#src summary{padding:10px 14px;cursor:pointer;font-weight:600}#src ul{margin:0;padding:0 18px 12px 30px;max-height:40vh;overflow:auto}#src li{margin:5px 0}
+@media(max-width:860px){body{overflow:auto;display:block}main{display:flex;flex-direction:column-reverse}#mapw{height:58vh}#panel{border:0}#src{position:static;max-width:none;box-shadow:none}.nums{margin:0}.key{font-size:12.5px;padding:6px 10px}#map{z-index:0}}
+</style></head><body>
+<header>
+  <h1>Small Miracles market map</h1>
+  <div class="seg" id="mk" role="group" aria-label="Market"><button data-m="F">Tampa Bay</button><button data-m="P">Phoenix</button><button data-m="T">Tucson</button></div>
+  <div class="nums" id="nums"></div>
+</header>
+<main>
+  <section id="panel">
+    <div class="ptop">
+      <div class="seg" id="vw" role="group" aria-label="List"><button data-v="all">All schools</button><button data-v="new">Just opened</button><button data-v="sold">Likely sold</button><button data-v="call">To call</button></div>
+      <p id="dek"></p>
+    </div>
+    <ol id="list"></ol>
+  </section>
+  <section id="mapw">
+    <div id="map" aria-label="Map of childcare centers"></div>
+    <details id="src"><summary>Sources and limits</summary><ul>
+      <li>Florida: Department of Children and Families provider list dated Dec 2, 2026, compared with the May 2022 list.</li>
+      <li>Arizona: AZ Care Check, the state's live license search, read Dec 16, 2026 (2,390 of 2,415 active facilities), compared with the Feb 2025 state file. Most seat counts come from that file. About 100 centers at new addresses have no seat count yet and are not shown.</li>
+      <li>A new license at an existing school usually means a new owner, but it can also be a company restructuring. Confirm first.</li>
+      <li>Just opened: a new license at an address missing from the older list. Florida's older list is from May 2022, so a few may have opened earlier and changed hands since. An Arizona school may have moved or changed license type.</li>
+      <li>Owner names: trustedcare.com (Write Start), stpetegreenhouse.com (Academy of Learning), MapQuest (New Discoveries, Bright Star), an expired federal contractor registration (A Kiddie's Kingdom). Groups share a name; common ownership is not confirmed.</li>
+      <li>Highways: Natural Earth.</li>
+      <li>Shading (off unless ticked): licensed seats per 100 kids under 6 with working parents, within 3 miles (Census ACS 5-year, table B23008). Seats are a ceiling, not enrollment.</li>
+      <li>All schools leaves out after-school and recreation programs. It includes church, charter and nonprofit preschools.</li>
+    </ul></details>
+    <div class="key" id="key">
+      <label><input type="checkbox" data-l="S" checked><span class="dot" style="background:var(--own)"></span>Small Miracles</label>
+      <label><input type="checkbox" data-l="N" checked><span class="dot" style="background:var(--new)"></span>Just opened</label>
+      <label><input type="checkbox" data-l="O" checked><span class="dot" style="background:var(--oth)"></span>Other schools</label>
+      <label><input type="checkbox" data-l="tr"><span class="dot" style="background:var(--tight);border-radius:3px"></span>Short of seats</label>
+    </div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HASH={F:'tampa-bay',P:'phoenix',T:'tucson'}, MK={F:'Tampa Bay',P:'Phoenix',T:'Tucson'};
+const VIEW={F:[[27.68,-82.86],[28.12,-82.36]],P:[[33.3,-112.42],[33.86,-111.78]],T:[[32.08,-111.1],[32.4,-110.75]]};
+const CITY=[['Tucson',32.2226,-110.9747],['Marana',32.4367,-111.15],['Oro Valley',32.3909,-110.9665],['Vail',32.05,-110.73],['Phoenix',33.4484,-112.074],['Scottsdale',33.52,-111.9],['Tempe',33.41,-111.91],['Mesa',33.4152,-111.8],['Glendale',33.5387,-112.2],['Peoria',33.62,-112.25],['Surprise',33.6292,-112.3679],['Chandler',33.3,-111.86],['Goodyear',33.4353,-112.3577],['Cave Creek',33.83,-111.95],['Tampa',27.96,-82.46],['St. Petersburg',27.765,-82.645],['Clearwater',27.975,-82.765],['Largo',27.909,-82.795],['Brandon',27.937,-82.286],['Dunedin',28.02,-82.772],['Palm Harbor',28.08,-82.76]];
+const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+const ph=p=>(p||'').replace(/(\d{3})(\d{3})(\d{4})/,'($1) $2-$3'), fmt=n=>Number(n).toLocaleString('en-US');
+const mon=d=>new Date(d+'T00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'});
+const short=s=>s.replace(/ (School|Day School|Preschool|Childcare Center|Montessori Preschool|& Preschool|Childcare & Preschool)$/,'').replace('Gingerbread Preschool ','Gingerbread ').replace('Quality Interactive','QI').replace(/^QI$/,'QI Montessori').replace('QI Anthem Montessori','QI Anthem').replace('QI Preschool & Montessori','QI Preschool');
+let C=[],RD=[],TR=null,PP=null,MS=null,m='F',v='all',sel=-1,rows=[],marks=[];
+const map=L.map('map',{preferCanvas:true,zoomSnap:.25,attributionControl:false,zoomControl:false,minZoom:8});L.control.zoom({position:'topright'}).addTo(map);
+map.createPane('lab').style.zIndex=590;
+const G={rd:L.layerGroup().addTo(map),tr:L.layerGroup(),O:L.layerGroup(),N:L.layerGroup(),S:L.layerGroup(),pick:L.layerGroup().addTo(map)}, cities=L.layerGroup().addTo(map);
+CITY.forEach(([n,a,b])=>L.marker([a,b],{icon:L.divIcon({className:'city',html:esc(n),iconSize:null}),interactive:false}).addTo(cities));
+const sync=()=>{document.querySelectorAll('#key input').forEach(i=>i.checked?G[i.dataset.l].addTo(map):map.removeLayer(G[i.dataset.l]));['rd','O','N','S'].forEach(k=>map.hasLayer(G[k])&&G[k].eachLayer(l=>l.bringToFront&&l.bringToFront()))};
+const same=(a,b)=>{const k=s=>s.toLowerCase().replace(/[^a-z]/g,'').slice(0,12);return k(a)===k(b)};
+const isNew=r=>PP.opened.some(x=>x.m===r[6]&&!x.addr&&Math.abs(x.ll[0]-r[3])<1e-4&&Math.abs(x.ll[1]-r[4])<1e-4);
+const opened=x=>({k:'N',n:x.n,ll:x.ll,seats:x.seats,mi:x.mi,near:x.near,ap:!!x.addr,h:(x.addr?`<span class="w"><b>New to the state list since Feb 2025.</b> ${esc(x.addr)}</span>`:`<span class="who">${x.who?`<b>${esc(x.who)}</b> <span class="s">Director</span> `:''}<span class="tel">${esc(ph(x.phone))}</span></span><span class="w"><b>Licensed ${esc(mon(x.d))}.</b> ${esc(x.city)}</span>`)+(x.ch?'<span class="s" style="grid-column:1/-1">National chain, so a competitor and not a target</span>':'')});
+function data(){
+  if(v==='call')return PP.people.filter(x=>x.m===m).map(x=>({n:x.n,ll:x.ll,seats:x.seats,mi:x.mi,near:x.near,h:`<span class="who"><b>${esc(x.who)}</b> <span class="s">${esc(x.role)}${x.own?'':', owner to confirm'}</span> <span class="tel">${esc(ph(x.phone))}</span></span><span class="w">${esc(x.why)}</span>`}));
+  if(v==='sold')return PP.hands.filter(x=>x.m===m&&!x.s).sort((a,b)=>a.mi-b.mi).map(x=>({n:x.n,ll:x.ll,seats:x.seats,mi:x.mi,near:x.near,h:`<span class="w">${x.d?`<b>New license ${esc(mon(x.d))}.</b> `:'<b>Renamed by KinderCare.</b> '}${same(x.n,x.was)?'Same name.':'Was '+esc(x.was)+'.'}</span>`}));
+  if(v==='new')return PP.opened.filter(x=>x.m===m).map(opened);
+  const oth=C.filter(r=>r[6]===m&&r[1]!=='S'&&r[1]!=='A'&&!isNew(r)&&r[8]<=25).map(r=>({k:'O',n:r[0],ll:[r[3],r[4]],seats:r[2],mi:r[8],near:r[7],h:`<span class="w">${r[16]?esc(r[16])+' ':''}<span class="tel">${esc(ph(r[12]))}</span>${r[1]==='C'?' <span class="s">National chain</span>':''}</span>`}));
+  const own=C.filter(r=>r[6]===m&&r[1]==='S').map(r=>({k:'S',n:r[0],ll:[r[3],r[4]],seats:r[2],mi:0,near:'',h:'<span class="w">Small Miracles school</span>'}));
+  return [...own,...PP.opened.filter(x=>x.m===m).map(opened),...oth.sort((a,b)=>a.mi-b.mi).slice(0,150)];
+}
+function pick(i,fly){
+  sel=i;document.querySelectorAll('#list button').forEach((b,k)=>{b.setAttribute('aria-current',k===i);if(k===i)b.scrollIntoView({block:'nearest'})});
+  if(pick.t)pick.t.closeTooltip();pick.t=marks[i];marks.forEach((k,j)=>{k.getElement()?.classList.toggle('on',j===i);k.setZIndexOffset(j===i?3000:1000)});
+  if(marks[i]){marks[i].openTooltip();const s=C.find(r=>r[1]==='S'&&r[0]===rows[i].near),ink=css('--ink');if(pick.l)pick.l.remove();if(s){pick.l=L.polyline([rows[i].ll,[s[3],s[4]]],{color:ink,weight:2.5,dashArray:'6 6',interactive:false}).addTo(map);if(fly)map.fitBounds([rows[i].ll,[s[3],s[4]]],{paddingTopLeft:[120,120],paddingBottomRight:[230,120],maxZoom:12})}else if(fly)map.setView(rows[i].ll,12)}
+}
+function list(){
+  rows=data();marks=[];sel=-1;if(pick.l)pick.l.remove();G.pick.clearLayers();const red=css('--red'),bg=css('--bg');
+  const own=PP.hands.some(x=>x.m===m&&x.s);
+  $('#dek').textContent=v==='all'?'Every licensed preschool and daycare on the state list. Yours first, then just opened, then the closest others.':v==='call'?'Independent schools near yours, picked for size, distance and how long the license has been held.':v==='new'?(m==='F'?'Schools with 40+ seats, licensed since mid-2025 at an address missing from the older state list. Closest first.':'Schools new to the state list since February 2025. Closest first. Pins show the ZIP code area, not the exact address.'):m==='F'?`${rows.length} schools got a new license at an existing address since mid-2025. Closest first.`:'Schools under a new name at the same address since February 2025. Closest first.';
+  $('#list').innerHTML=(v==='sold'&&own?'<li class="proof"><b>Your own deal shows up</b>All three Gingerbread schools have new licenses dated Jan 29, 2026. The same signal found the schools below.</li>':'')+rows.map((x,i)=>`<li><button type="button" data-i="${i}"><span class="n">${v==='all'?`<span class="dot" style="display:inline-block;margin-right:9px;background:var(${x.k==='S'?'--own':x.k==='N'?'--new':'--oth'})"></span>`:`<span class="num${v==='new'?' g':''}">${i+1}</span>`}${esc(x.n)}</span><span class="r">${x.seats?esc(fmt(x.seats))+" <small>seats</small>":"<small>seats not listed</small>"}</span>${x.k==='S'?'':`<span class="s" style="grid-column:1/-1">${x.ap?"About ":""}${esc(x.mi)} mi from ${esc(x.near)}</span>`}${x.h}</button></li>`).join('');
+  $('#list').scrollTop=0;
+  rows.forEach((x,i)=>marks.push(L.marker(x.ll,{zIndexOffset:1000,title:x.n,icon:L.divIcon({className:'pin'+(v==='all'?' ghost':v==='new'?' g':''),html:`<span>${i+1}</span>`,iconSize:[0,0]})}).bindTooltip(x.n,{direction:'top',offset:[0,-18],className:'sm'}).on('click',()=>pick(i,false)).addTo(G.pick)));
+  sync();
+}
+function base(){
+  const c={1:css('--tight'),2:css('--tight2')},land=css('--land'),ink=css('--ink'),bg=css('--bg');
+  $('#map').classList.toggle('sea',m==='F');
+  G.rd.clearLayers();G.tr.clearLayers();G.O.clearLayers();G.N.clearLayers();G.S.clearLayers();if(base.l)base.l.remove();
+  const fs=TR.features.filter(f=>f.properties.m===m);
+  base.l=L.geoJSON({type:'FeatureCollection',features:fs},{interactive:false,style:{stroke:true,color:land,weight:1.2,fillColor:land,fillOpacity:1}}).addTo(map);base.l.bringToBack();
+  L.geoJSON({type:'FeatureCollection',features:fs.filter(f=>c[f.properties.q])},{interactive:false,style:f=>({stroke:true,color:c[f.properties.q],weight:.8,fillColor:c[f.properties.q],fillOpacity:1})}).addTo(G.tr);
+  const rs=RD.filter(r=>r[0]===m),cs=css('--case'),rc=css('--road'),o={interactive:false,lineCap:'round',lineJoin:'round'};
+  rs.filter(r=>r[1]>1).forEach(r=>L.polyline(r[3],{...o,color:cs,weight:r[1]===2?1.8:1,opacity:.75}).addTo(G.rd));
+  rs.filter(r=>r[1]===1).forEach(r=>L.polyline(r[3],{...o,color:cs,weight:6}).addTo(G.rd));rs.filter(r=>r[1]===1).forEach(r=>L.polyline(r[3],{...o,color:rc,weight:3.5}).addTo(G.rd));
+  const big={};rs.filter(r=>r[2]&&(r[1]===1||/^US (19|41)$/.test(r[2]))).forEach(r=>{const [a,b]=VIEW[m],q=r[3].filter(p=>p[0]>a[0]+.04&&p[0]<b[0]-.04&&p[1]>a[1]+.05&&p[1]<b[1]-.05);if(q.length>(big[r[2]]?.length||0))big[r[2]]=q});
+  Object.entries(big).forEach(([n,q])=>L.marker(q[Math.floor(q.length/2)],{interactive:false,icon:L.divIcon({className:'rd',html:`<span>${esc(n)}</span>`,iconSize:[0,0]})}).addTo(G.rd));
+  C.forEach(r=>{if(r[6]!==m)return;
+    if(r[1]!=='S'&&r[1]!=='A'&&!isNew(r))L.circleMarker([r[3],r[4]],{radius:4.5,fillColor:css('--oth'),fillOpacity:1,color:bg,weight:1}).bindTooltip(r[0]+(r[2]?', '+r[2]+' seats':''),{className:'sm',direction:'top',offset:[0,-5]}).addTo(G.O);
+    if(r[1]==='S')L.circleMarker([r[3],r[4]],{radius:9,fillColor:css('--own'),fillOpacity:1,color:bg,weight:3}).bindTooltip(short(r[0]),{permanent:m!=='T',direction:'top',offset:[0,-9],className:'sm',pane:'lab'}).addTo(G.S)});
+  PP.opened.filter(x=>x.m===m).forEach(x=>L.circleMarker(x.ll,{radius:8,fillColor:css('--new'),fillOpacity:1,color:bg,weight:2}).bindTooltip(x.n+(x.seats?', '+x.seats+' seats':''),{className:'sm',direction:'top',offset:[0,-8]}).addTo(G.N));
+  const sm=C.filter(r=>r[6]===m&&r[1]==='S'),n=PP.hands.filter(x=>x.m===m&&!x.s&&x.t==='new license').length;
+  $('#nums').innerHTML=[[sm.length,'your schools'],[PP.opened.filter(x=>x.m===m).length,'just opened'],[n,'likely sold'],[C.filter(r=>r[6]===m&&r[1]!=='S'&&r[1]!=='A'&&!isNew(r)).length,'other schools']].map(([b,s])=>`<span><b>${esc(fmt(b))}</b>${esc(s)}</span>`).join('');
+}
+function fit(){const b=L.latLngBounds(C.filter(r=>r[6]===m&&r[1]==='S').map(r=>[r[3],r[4]]));rows.filter(x=>v!=='all'&&x.mi<=8).forEach(x=>b.extend(x.ll));map.fitBounds(b,{paddingTopLeft:[60,60],paddingBottomRight:[190,70],maxZoom:m==='F'?11.25:12})}
+function go(nm){m=nm;document.querySelectorAll('#mk button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));if(location.hash.slice(1)!==HASH[m])history.replaceState(null,'','#'+HASH[m]);base();list();map.invalidateSize();fit()}
+function view(nv){v=nv;document.querySelectorAll('#vw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));list();fit()}
+$('#mk').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.m)};
+$('#vw').onclick=e=>{const b=e.target.closest('button');if(b)view(b.dataset.v)};
+$('#list').onclick=e=>{const b=e.target.closest('button[data-i]');if(b)pick(+b.dataset.i,true)};
+$('#key').onchange=sync;
+let first=true;const ro=new ResizeObserver(()=>{map.invalidateSize();if(first&&rows.length)fit()});ro.observe($('#map'));$('#map').addEventListener('pointerdown',()=>first=false);
+map.fitBounds(VIEW.F);
+Promise.all(['centers','tracts','people','markets','roads'].map(n=>fetch(`data/${n}.json`).then(r=>{if(!r.ok)throw Error(n);return r.json()}))).then(([c,t,p,s,rd])=>{C=c;RD=rd;TR=t;PP=p;MS=s;const h=Object.entries(HASH).find(([,x])=>x===location.hash.slice(1));document.querySelector('#vw button').setAttribute('aria-pressed',true);go(h?h[0]:'F')}).catch(e=>{$('#dek').textContent="The data didn't load ("+e.message+'). Reload the page.'});
+window.addEventListener('hashchange',()=>{const h=Object.entries(HASH).find(([,x])=>x===location.hash.slice(1));if(h&&h[0]!==m)go(h[0])});
+const re=()=>{if(C.length){base();list()}};matchMedia('(prefers-color-scheme: dark)').addEventListener('change',re);const mo=new MutationObserver(re);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script></body></html>
