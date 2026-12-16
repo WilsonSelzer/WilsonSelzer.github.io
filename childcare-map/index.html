@@ -42,12 +42,17 @@ main{display:grid;grid-template-columns:430px minmax(0,1fr);min-height:0}
 .key{position:absolute;right:14px;bottom:14px;z-index:500;background:var(--bg);border-radius:8px;padding:10px 14px;font-size:13.5px;box-shadow:0 2px 12px #0003}
 .key label{display:flex;gap:9px;align-items:center;min-height:30px;cursor:pointer}.key input{width:17px;height:17px;accent-color:var(--own);margin:0}
 .dot{width:13px;height:13px;border-radius:50%;flex:none}
+#card{position:absolute;left:14px;top:14px;z-index:600;width:min(340px,calc(100% - 28px));background:#fff;border-radius:10px;box-shadow:0 4px 22px #5a462033;padding:16px 18px 18px}
+#card h2{font-size:20px;font-weight:800;line-height:1.2;margin:6px 34px 12px 0}#card .t{font-size:13.5px;font-weight:600;color:var(--mute);display:flex;gap:8px;align-items:center}
+#card .p{border-top:1px solid var(--line);padding-top:12px}#card .p b{display:block;font-size:18px}#card .p a{display:inline-block;margin-top:4px;font-size:18px;font-weight:700;color:var(--ink);text-underline-offset:3px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:13px 0 0;font-size:14.5px}#card dt{color:var(--mute)}#card dd{margin:0;font-weight:600}
+#card p{margin:12px 0 0;font-size:14.5px}#card .x{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;background:none;font-size:22px;line-height:1;color:var(--mute)}
 #src{position:absolute;left:14px;bottom:14px;z-index:500;background:var(--bg);border-radius:8px;box-shadow:0 2px 12px #0003;max-width:min(560px,calc(100% - 290px));font-size:13px}
 #src summary{padding:10px 14px;cursor:pointer;font-weight:600}#src ul{margin:0;padding:0 18px 12px 30px;max-height:40vh;overflow:auto}#src li{margin:5px 0}
 @media(max-width:860px){body{overflow:auto;display:block}main{display:flex;flex-direction:column-reverse}#mapw{height:58vh}#panel{border:0}#src{position:static;max-width:none;box-shadow:none}.nums{margin:0}.key{font-size:12.5px;padding:6px 10px}#map{z-index:0}}
 </style></head><body>
 <header>
-  <h1>Small Miracles market map</h1>
+  <h1>Small Miracles Market Map</h1>
   <div class="seg" id="mk" role="group" aria-label="Market"><button data-m="F">Tampa Bay</button><button data-m="P">Phoenix</button><button data-m="T">Tucson</button></div>
   <div class="nums" id="nums"></div>
 </header>
@@ -61,6 +66,7 @@ main{display:grid;grid-template-columns:430px minmax(0,1fr);min-height:0}
   </section>
   <section id="mapw">
     <div id="map" aria-label="Map of childcare centers"></div>
+    <aside id="card" aria-live="polite" hidden></aside>
     <details id="src"><summary>Sources and limits</summary><ul>
       <li>Florida: Department of Children and Families provider list dated Dec 2, 2026, compared with the May 2022 list.</li>
       <li>Arizona: AZ Care Check, the state's live license search, read Dec 16, 2026 (2,390 of 2,415 active facilities), compared with the Feb 2025 state file. Most seat counts come from that file. About 100 centers at new addresses have no seat count yet and are not shown.</li>
@@ -92,7 +98,7 @@ const ph=p=>(p||'').replace(/(\d{3})(\d{3})(\d{4})/,'($1) $2-$3'), fmt=n=>Number
 const mon=d=>new Date(d+'T00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'});
 const short=s=>s.replace(/ (School|Day School|Preschool|Childcare Center|Montessori Preschool|& Preschool|Childcare & Preschool)$/,'').replace('Gingerbread Preschool ','Gingerbread ').replace('Quality Interactive','QI').replace(/^QI$/,'QI Montessori').replace('QI Anthem Montessori','QI Anthem').replace('QI Preschool & Montessori','QI Preschool');
 let C=[],RD=[],TR=null,PP=null,MS=null,m='F',v='all',sel=-1,rows=[],marks=[];
-const map=L.map('map',{preferCanvas:true,zoomSnap:.25,attributionControl:false,zoomControl:false,minZoom:8});L.control.zoom({position:'topright'}).addTo(map);
+const map=L.map('map',{preferCanvas:true,renderer:L.canvas({tolerance:5}),zoomSnap:.25,attributionControl:false,zoomControl:false,minZoom:8});L.control.zoom({position:'topright'}).addTo(map);
 map.createPane('lab').style.zIndex=590;
 const G={rd:L.layerGroup().addTo(map),tr:L.layerGroup(),O:L.layerGroup(),N:L.layerGroup(),S:L.layerGroup(),pick:L.layerGroup().addTo(map)}, cities=L.layerGroup().addTo(map);
 CITY.forEach(([n,a,b])=>L.marker([a,b],{icon:L.divIcon({className:'city',html:esc(n),iconSize:null}),interactive:false}).addTo(cities));
@@ -108,13 +114,29 @@ function data(){
   const own=C.filter(r=>r[6]===m&&r[1]==='S').map(r=>({k:'S',n:r[0],ll:[r[3],r[4]],seats:r[2],mi:0,near:'',h:'<span class="w">Small Miracles school</span>'}));
   return [...own,...PP.opened.filter(x=>x.m===m).map(opened),...oth.sort((a,b)=>a.mi-b.mi).slice(0,150)];
 }
-function pick(i,fly){
+const at=(a,b)=>Math.abs(a[0]-b[0])<1e-4&&Math.abs(a[1]-b[1])<1e-4;
+const ring=L.circleMarker([0,0],{radius:13,color:'#2a2520',weight:3,fill:false,interactive:false});
+function card(ll){
+  const r=C.find(r=>r[6]===m&&at([r[3],r[4]],ll)),o=PP.opened.find(x=>x.m===m&&at(x.ll,ll)),c=PP.people.find(x=>x.m===m&&at(x.ll,ll)),s=PP.hands.find(x=>x.m===m&&!x.s&&at(x.ll,ll)),x=r||[],own=r&&r[1]==='S';
+  const who=c?c.who:o?o.who:x[16]||'',role=c?c.role+(c.own?'':', owner to confirm'):o?'Director':m==='F'?'Director':'License holder',tel=c?c.phone:o?o.phone:x[12];
+  const kind=own?'Small Miracles school':o?(o.ch?'Just opened, national chain':'Just opened'):s?(s.d?'Likely sold':'Renamed by KinderCare'):x[1]==='C'?'National chain':x[1]==='L'?'Local group':x[1]==='P'?'Church, charter or nonprofit':'Independent';
+  const seats=c?c.seats:o?o.seats:x[2],since=o?o.d:x[17],near=c||o||{near:x[7],mi:x[8]},f=[];
+  if(seats)f.push(['Seats',fmt(seats)]);f.push([o&&o.addr?'Address':'City',o&&o.addr?o.addr:o?o.city:x[5]]);
+  if(!own)f.push(['Nearest of yours',`${near.near}, ${o&&o.addr?'about ':''}${near.mi} mi`]);
+  if(since)f.push([o||s?'New license':'Licensed since',o||s?mon(since):since.slice(0,4)]);if(s)f.push(['Used to be',s.was]);
+  const e=$('#card');e.innerHTML=`<button class="x" type="button" aria-label="Close">×</button><div class="t"><span class="dot" style="background:var(${own?'--own':o?'--new':'--oth'})"></span>${esc(kind)}</div><h2>${esc(c?c.n:o?o.n:x[0])}</h2><div class="p">${who?`<b>${esc(who)}</b><span class="s">${esc(role)}</span>`:`<span class="s">${own?'Already yours':x[1]==='C'||(o&&o.ch)?'National chain, no contact listed':tel?'No contact name yet. Call and ask for the owner.':'No contact name or phone yet. Look it up on AZ Care Check.'}</span>`}${tel?`<br><a href="tel:${esc(tel)}">${esc(ph(tel))}</a>`:''}</div><dl>${f.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${c?`<p>${esc(c.why)}</p>`:''}`;
+  e.hidden=false;e.querySelector('.x').onclick=()=>{e.hidden=true;ring.remove()};
+}
+function dot(ll){ring.remove();const i=rows.findIndex(x=>at(x.ll,ll));if(i>=0)return pick(i,false);
+  document.querySelectorAll('#list button').forEach(b=>b.setAttribute('aria-current',false));marks.forEach(k=>k.getElement()?.classList.remove('on'));if(pick.l)pick.l.remove();
+  ring.setLatLng(ll).addTo(map);card(ll)}
+function pick(i,fly){ring.remove();card(rows[i].ll);
   sel=i;document.querySelectorAll('#list button').forEach((b,k)=>{b.setAttribute('aria-current',k===i);if(k===i)b.scrollIntoView({block:'nearest'})});
   if(pick.t)pick.t.closeTooltip();pick.t=marks[i];marks.forEach((k,j)=>{k.getElement()?.classList.toggle('on',j===i);k.setZIndexOffset(j===i?3000:1000)});
-  if(marks[i]){marks[i].openTooltip();const s=C.find(r=>r[1]==='S'&&r[0]===rows[i].near),ink=css('--ink');if(pick.l)pick.l.remove();if(s){pick.l=L.polyline([rows[i].ll,[s[3],s[4]]],{color:ink,weight:2.5,dashArray:'6 6',interactive:false}).addTo(map);if(fly)map.fitBounds([rows[i].ll,[s[3],s[4]]],{paddingTopLeft:[120,120],paddingBottomRight:[230,120],maxZoom:12})}else if(fly)map.setView(rows[i].ll,12)}
+  if(marks[i]){marks[i].openTooltip();const s=C.find(r=>r[1]==='S'&&r[0]===rows[i].near),ink=css('--ink');if(pick.l)pick.l.remove();if(s){pick.l=L.polyline([rows[i].ll,[s[3],s[4]]],{color:ink,weight:2.5,dashArray:'6 6',interactive:false}).addTo(map);if(fly)map.fitBounds([rows[i].ll,[s[3],s[4]]],{paddingTopLeft:[innerWidth>1000?390:60,110],paddingBottomRight:[190,110],maxZoom:12})}else if(fly)map.setView(rows[i].ll,12)}
 }
 function list(){
-  rows=data();marks=[];sel=-1;if(pick.l)pick.l.remove();G.pick.clearLayers();const red=css('--red'),bg=css('--bg');
+  rows=data();marks=[];sel=-1;if(pick.l)pick.l.remove();ring.remove();$('#card').hidden=true;G.pick.clearLayers();const red=css('--red'),bg=css('--bg');
   const own=PP.hands.some(x=>x.m===m&&x.s);
   $('#dek').textContent=v==='all'?'Every licensed preschool and daycare on the state list. Yours first, then just opened, then the closest others.':v==='call'?'Independent schools near yours, picked for size, distance and how long the license has been held.':v==='new'?(m==='F'?'Schools with 40+ seats, licensed since mid-2025 at an address missing from the older state list. Closest first.':'Schools new to the state list since February 2025. Closest first. Pins show the ZIP code area, not the exact address.'):m==='F'?`${rows.length} schools got a new license at an existing address since mid-2025. Closest first.`:'Schools under a new name at the same address since February 2025. Closest first.';
   $('#list').innerHTML=(v==='sold'&&own?'<li class="proof"><b>Your own deal shows up</b>All three Gingerbread schools have new licenses dated Jan 29, 2026. The same signal found the schools below.</li>':'')+rows.map((x,i)=>`<li><button type="button" data-i="${i}"><span class="n">${v==='all'?`<span class="dot" style="display:inline-block;margin-right:9px;background:var(${x.k==='S'?'--own':x.k==='N'?'--new':'--oth'})"></span>`:`<span class="num${v==='new'?' g':''}">${i+1}</span>`}${esc(x.n)}</span><span class="r">${x.seats?esc(fmt(x.seats))+" <small>seats</small>":"<small>seats not listed</small>"}</span>${x.k==='S'?'':`<span class="s" style="grid-column:1/-1">${x.ap?"About ":""}${esc(x.mi)} mi from ${esc(x.near)}</span>`}${x.h}</button></li>`).join('');
@@ -135,9 +157,9 @@ function base(){
   const big={};rs.filter(r=>r[2]&&(r[1]===1||/^US (19|41)$/.test(r[2]))).forEach(r=>{const [a,b]=VIEW[m],q=r[3].filter(p=>p[0]>a[0]+.04&&p[0]<b[0]-.04&&p[1]>a[1]+.05&&p[1]<b[1]-.05);if(q.length>(big[r[2]]?.length||0))big[r[2]]=q});
   Object.entries(big).forEach(([n,q])=>L.marker(q[Math.floor(q.length/2)],{interactive:false,icon:L.divIcon({className:'rd',html:`<span>${esc(n)}</span>`,iconSize:[0,0]})}).addTo(G.rd));
   C.forEach(r=>{if(r[6]!==m)return;
-    if(r[1]!=='S'&&r[1]!=='A'&&!isNew(r))L.circleMarker([r[3],r[4]],{radius:4.5,fillColor:css('--oth'),fillOpacity:1,color:bg,weight:1}).bindTooltip(r[0]+(r[2]?', '+r[2]+' seats':''),{className:'sm',direction:'top',offset:[0,-5]}).addTo(G.O);
-    if(r[1]==='S')L.circleMarker([r[3],r[4]],{radius:9,fillColor:css('--own'),fillOpacity:1,color:bg,weight:3}).bindTooltip(short(r[0]),{permanent:m!=='T',direction:'top',offset:[0,-9],className:'sm',pane:'lab'}).addTo(G.S)});
-  PP.opened.filter(x=>x.m===m).forEach(x=>L.circleMarker(x.ll,{radius:8,fillColor:css('--new'),fillOpacity:1,color:bg,weight:2}).bindTooltip(x.n+(x.seats?', '+x.seats+' seats':''),{className:'sm',direction:'top',offset:[0,-8]}).addTo(G.N));
+    if(r[1]!=='S'&&r[1]!=='A'&&!isNew(r))L.circleMarker([r[3],r[4]],{radius:4.5,fillColor:css('--oth'),fillOpacity:1,color:bg,weight:1}).bindTooltip(r[0]+(r[2]?', '+r[2]+' seats':''),{className:'sm',direction:'top',offset:[0,-5]}).on('click',()=>dot([r[3],r[4]])).addTo(G.O);
+    if(r[1]==='S')L.circleMarker([r[3],r[4]],{radius:9,fillColor:css('--own'),fillOpacity:1,color:bg,weight:3}).bindTooltip(short(r[0]),{permanent:m!=='T',direction:'top',offset:[0,-9],className:'sm',pane:'lab'}).on('click',()=>dot([r[3],r[4]])).addTo(G.S)});
+  PP.opened.filter(x=>x.m===m).forEach(x=>L.circleMarker(x.ll,{radius:8,fillColor:css('--new'),fillOpacity:1,color:bg,weight:2}).bindTooltip(x.n+(x.seats?', '+x.seats+' seats':''),{className:'sm',direction:'top',offset:[0,-8]}).on('click',()=>dot(x.ll)).addTo(G.N));
   const sm=C.filter(r=>r[6]===m&&r[1]==='S'),n=PP.hands.filter(x=>x.m===m&&!x.s&&x.t==='new license').length;
   $('#nums').innerHTML=[[sm.length,'your schools'],[PP.opened.filter(x=>x.m===m).length,'just opened'],[n,'likely sold'],[C.filter(r=>r[6]===m&&r[1]!=='S'&&r[1]!=='A'&&!isNew(r)).length,'other schools']].map(([b,s])=>`<span><b>${esc(fmt(b))}</b>${esc(s)}</span>`).join('');
 }
