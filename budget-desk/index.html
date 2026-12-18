@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>Budget Desk</title>
+<title>Budget Desk</title><link rel="icon" href="data:,">
 <style>
 @font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--ink:#2a2520;--mute:#6f665b;--line:#eae2d3;--cream:#faf5ea;--deep:#f5edda;--good:#23694b;--bad:#a23b1e;--badbg:#fbeee6}
@@ -36,31 +36,64 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 tr.h td{font-weight:800;background:var(--cream)}tr.t td{font-weight:700;border-top:1px solid var(--line)}tr.n td{font-weight:800;font-size:16px;background:var(--deep)}
 tr.fl td:first-child{box-shadow:inset 4px 0 0 var(--bad)}td.g{color:var(--good);font-weight:600}td.b{color:var(--bad);font-weight:700}td.fc{background:var(--cream)}
 td input{width:74px;min-height:34px;text-align:right;border:1px solid #d8ccb4;border-radius:6px;padding:0 7px;background:#fff}
+textarea{display:block;width:100%;border:0;padding:20px 22px;font:16px/1.55 Archivo,system-ui,sans-serif;color:inherit;background:#fff;resize:vertical}
+#warn .err{max-width:90ch}
+#extra .tw{max-height:none}
+#ch{position:relative;margin:4px 0 18px}#ch svg{display:block}#ch text{font:12px Archivo,system-ui,sans-serif;fill:var(--mute)}.lg{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px;color:var(--mute);margin-bottom:6px}.lg b{color:var(--ink);font-size:15px}.lg i{display:inline-block;width:14px;height:12px;border-radius:2px;margin-right:6px;vertical-align:middle}.tip{position:absolute;top:30px;width:150px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #5a462026;padding:9px 12px;font-size:13.5px;pointer-events:none}
+td.w,th.w{text-align:left}td.w input{width:230px;text-align:left}
+#read{margin:0 0 14px;font-size:15px;color:var(--mute)}.hint{color:var(--mute)}.hd{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin:30px 0 12px}#extra .hd h3{margin:0}#extra h3{font-size:19px;margin:28px 0 12px}#extra td.w input{width:min(300px,28vw)}#extra .big{font-size:20px;font-weight:700;margin:6px 0 14px;max-width:60ch}.big .g{color:var(--good)}.big .b{color:var(--bad)}.ck{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:6px}.chk{display:flex;gap:8px;align-items:center;min-height:42px}.chk input{width:18px;height:18px;flex:none;accent-color:var(--ink)}.rem{align-items:flex-start;margin-top:22px;max-width:74ch}.rem input{margin-top:3px}
 .note{font-size:14px;color:var(--mute);margin:12px 0 0;max-width:80ch}
+#demoBar{background:var(--deep);border-radius:10px;padding:13px 18px;margin-bottom:18px;max-width:none}
+#fb{margin-top:40px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 26px;max-width:760px}#fb h3{font-size:21px;margin:0 0 4px}#fb>p{margin:0 0 16px;color:var(--mute)}#fb>label{display:block;font-weight:700;margin:18px 0 6px}#fb textarea{border:1px solid #d8ccb4;border-radius:8px;padding:12px 14px}#fb .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#fb .note{margin:12px 0 0}#fb .fberr{color:var(--bad);font-weight:600;margin:8px 0 0}.fbr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:6px 0;border-bottom:1px solid #f3ecdd}.fbr button{padding:0 14px;min-height:40px}.fbr .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.n{border:0;background:none;padding:4px 0;font:inherit;color:inherit;text-decoration:underline dotted #b9a67f;text-underline-offset:4px;text-decoration-thickness:1px}.n:hover{text-decoration-style:solid;text-decoration-color:currentColor}#kpi b .n{padding:0}#kpi .n{display:inline}
+dialog{border:1px solid var(--line);border-radius:14px;padding:24px 26px;width:min(860px,94vw);max-height:86vh;overflow:auto;color:inherit;background:#fff}dialog::backdrop{background:#2a252066}.dh{display:flex;gap:16px;align-items:start;justify-content:space-between}.dh h3{font-size:23px;margin:0}.dh p{margin:3px 0 0;color:var(--mute)}dialog>p{max-width:70ch}dialog li{margin:10px 0;max-width:68ch}dialog .tw{margin-top:14px;max-height:none}dialog td.w{white-space:normal;font-size:13.5px;color:var(--mute);min-width:230px;overflow-wrap:anywhere}
+.three{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 26px}.three li{color:var(--mute)}.three b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}@media(max-width:700px){.three{grid-template-columns:1fr}}
+#read .x{min-height:26px;padding:0;color:var(--ink)}
 #files{margin-top:30px}#files h3{font-size:17px;margin:0 0 10px}.fr{display:grid;grid-template-columns:minmax(160px,1.4fr) 150px minmax(140px,1fr) minmax(200px,1.5fr) auto;gap:8px 14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px}.fr select,.fr input{min-height:40px;border:1px solid #d8ccb4;border-radius:7px;padding:0 9px;width:100%;background:#fff}.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}.x{border:0;background:none;min-height:40px;padding:0 8px;text-decoration:underline;color:var(--mute)}
 @media(max-width:820px){.fr{grid-template-columns:1fr 1fr}#empty h2{font-size:27px}}
 </style></head><body>
-<header><h1>Budget Desk</h1><span class="safe">Your files stay on this computer. Nothing is uploaded or saved.</span><b id="demoTag" hidden style="background:var(--deep);border-radius:6px;padding:5px 11px;font-size:14px">Made-up numbers</b><span class="sp"></span>
-  <button class="btn" id="add" hidden>Add files</button><button class="btn pri" id="xl" hidden>Download Excel</button><button class="x" id="reset" hidden>Start over</button></header>
-<input type="file" id="pick" multiple accept=".xlsx,.csv" hidden>
+<header><h1>Budget Desk</h1><span class="safe">Your files stay on this computer. Nothing is uploaded.</span><span class="sp"></span>
+  <button class="btn" id="add" hidden>Add files</button><button class="btn pri" id="xl" hidden>Download Excel</button><button class="btn" id="fbgo" hidden>Give feedback</button><button class="x" id="reset" hidden>Start over</button></header>
+<input type="file" id="pick" multiple accept=".xlsx,.xlsm,.xls,.xlsb,.csv" hidden>
 <div id="errs"></div>
 <section id="empty">
-  <h2>Drop in your QuickBooks reports. Get variances, a forecast and next year's budget.</h2>
-  <p>Use Profit and Loss by month for actuals and Budget Overview by month for the budget. You can drop in one file per school and see them together.</p>
-  <div class="drop"><b>Drop files here</b><p>Excel (.xlsx) or CSV</p><div class="row"><button class="btn pri" id="choose">Choose files</button><button class="btn" id="demo">Try it with made-up numbers</button></div></div>
-  <details class="how"><summary>How to get the reports out of QuickBooks</summary><ol>
+  <h2>Drop in your Excel files. Get the month's report.</h2>
+  <p>Drop in all your schools at once, or a whole folder. You get actuals against budget for each school, what's off, a write-up and a finished Excel file.</p>
+  <div class="drop"><b>Drop files here</b><p>Excel or CSV</p><div class="row"><button class="btn pri" id="choose">Choose files</button><button class="btn" id="demo">Try it with made-up numbers</button></div></div>
+  <ol class="three"><li><b>You drop in files</b>Your monthly Excel exports, as they are.</li><li><b>It adds and compares</b>Plain math on your computer. No AI, and nothing is uploaded.</li><li><b>You check and send</b>Click any number to see the file and cell it came from.</li></ol>
+  <details class="how"><summary>What it can read, and how to export from QuickBooks</summary><ul>
+    <li>Excel files with one column per month, or one file per month with the month in its title or name.</li>
+    <li>Actuals and budget can be separate files, separate tabs, or side by side in one file.</li>
+    <li>One file per school, one tab per school, or every school side by side in one report (by class or location).</li>
+    <li>If a monthly file also has year-to-date columns, it reads those too.</li>
+    <li>If the month isn't over yet, it's left out until it is.</li></ul><p><b>From QuickBooks Desktop:</b></p><ol>
+    <li>Open Reports, then Budgets &amp; Forecasts, then <b>Budget vs. Actual</b>. Pick your budget.</li>
+    <li>Choose the layout by <b>month</b>, or by <b>class</b> if each school is a class. By class, set the dates to one month.</li>
+    <li>Choose Excel, then Create New Worksheet.</li></ol><p><b>From QuickBooks Online:</b></p><ol>
     <li>Open Reports and run <b>Profit and Loss</b>. Set the dates to this year, and show columns by <b>Months</b>.</li>
     <li>Export to Excel.</li>
-    <li>Do the same with <b>Budget Overview</b>, by month. Keep the word "budget" in the file name.</li>
-    <li>For more than one school, save one file per school and put the school's name in the file name, like "Mill Avenue P&amp;L.xlsx."</li></ol></details>
+    <li>Do the same with <b>Budget Overview</b>, by month, or export <b>Budget vs. Actuals</b> by month instead of both.</li></ol></details>
 </section>
 <main id="app" hidden>
+  <div id="demoBar" hidden><b>You're looking at three made-up schools.</b> To see yours, drop your Excel files anywhere on this page. They stay on your computer.</div>
   <div class="bar"><div class="seg" id="tabs" role="group" aria-label="View"></div>
     <div class="f"><label for="ent">School</label><select id="ent"></select></div>
     <div class="f"><label for="yr">Year</label><select id="yr"></select></div>
     <div class="f"><label for="thru">Actuals through</label><select id="thru"></select></div></div>
-  <p id="say" role="status"></p><div class="k" id="kpi"></div><div class="opts" id="opts"></div><div class="tw" id="tw"></div><p class="note" id="note"></p>
+  <p id="read"></p><div id="warn"></div><p id="say" role="status"></p><div class="k" id="kpi"></div><div class="opts" id="opts"></div><div id="ch"></div><div class="tw" id="tw"></div><p class="note" id="note"></p><section id="extra"></section>
   <section id="files"></section>
+  <section id="fb"><h3>What should change?</h3><p>This is a first version, so please be blunt. Pick one for each part, then write what's wrong or missing.</p><div id="fbrows"></div>
+    <label for="fbt">What's wrong, missing, or different from how you do it today?</label><textarea id="fbt" rows="4"></textarea><p class="fberr" id="fberr" role="alert" hidden>Pick or write something first.</p>
+    <div class="row"><button class="btn pri" id="fbmail">Email this to Wilson</button><button class="btn" id="fbcopy">Copy it instead</button></div><p class="note">The email has only what you pick and write here. Nothing from your files goes in it.</p></section>
 </main>
+<dialog id="src" aria-label="Where this number came from"></dialog>
+<dialog id="how" aria-labelledby="howh"><div class="dh"><h3 id="howh">How this works</h3><button class="btn" data-close="1">Close</button></div>
+  <p>It's plain addition and subtraction that runs on your computer. There's no AI in it, and nothing is uploaded.</p><ol>
+  <li><b>It reads your files.</b> It takes each income and cost line, adds them up itself, and checks the answer against the profit line in your file. If they don't match, it tells you.</li>
+  <li><b>It matches budget to actuals.</b> It goes by school name and account name. If two names don't match, you can pair them under Your files.</li>
+  <li><b>It compares them.</b> Difference is actual minus budget. Green helps profit and rust hurts it.</li>
+  <li><b>It forecasts the rest of the year.</b> It uses your real months, then the average of the last three. You can switch that or change any line.</li>
+  <li><b>It starts next year's budget.</b> It takes this year's forecast and raises each line by a percent you choose.</li></ol>
+  <p>The Excel download has live formulas and a tab that lists the file and cells behind every line, so you can check it yourself.</p></dialog>
 <script src="exceljs.min.js"></script><script src="core.js"></script><script src="sample.js"></script><script src="app.js"></script>
 </body></html>
