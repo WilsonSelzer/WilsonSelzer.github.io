@@ -14,15 +14,44 @@ button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}
 .btn{min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:#fff;padding:0 18px;font-weight:700}.btn.pri{background:var(--ink);color:#fff}
 header{background:#fff;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 22px}
 h1{font-size:21px;font-weight:800;margin:0}header .sp{margin-left:auto}header .safe{font-size:14px;color:var(--mute)}
-/* empty */
-#empty{max-width:860px;margin:0 auto;padding:44px 22px 60px}
-#empty h2{font-size:34px;line-height:1.15;font-weight:800;margin:0 0 10px}#empty>p{font-size:17px;color:var(--mute);margin:0 0 24px;max-width:60ch}
+main{padding:8px 22px 60px;max-width:1500px;margin:0 auto}
+#empty{max-width:900px;margin:8vh auto 0}#empty .drop b{font-size:30px}#empty .drop{padding:72px 24px}.sp1{flex:1}
+#res{max-width:1240px;margin:0 auto}#hl{font-size:38px;line-height:1.12;letter-spacing:-.02em;font-weight:800;margin:26px 0 8px;max-width:24ch;text-wrap:balance}#hs{font-size:18px;line-height:1.45;margin:0 0 22px;max-width:68ch}#demoBar{margin:14px 0 0!important;color:var(--mute);font-size:14px!important}
+#res{max-width:980px!important}#pickbar{display:flex;align-items:center;gap:10px;margin:22px 0 0;font-size:16px}#pickbar select{min-height:46px;min-width:240px;border:1px solid #d8ccb4;border-radius:9px;background:#fff;font:inherit;font-weight:600;padding:0 12px}#hl:empty{display:none}
+#tabs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 0}#tabs3 button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;cursor:pointer}#tabs3 button:hover:enabled{border-color:var(--ink)}#tabs3 button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}#tabs3 button:disabled{cursor:default;color:var(--mute)}#tabs3 span{font-size:15.5px;color:var(--mute)}#tabs3 b{font-size:32px;line-height:1.25;font-weight:800;letter-spacing:-.015em}#tabs3 em{font-style:normal;font-weight:700;font-size:15.5px}
+#grow{display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 0;font-size:15.5px}#grow[hidden]{display:none}#grow input{width:64px;min-height:38px;border:1px solid #d8ccb4;border-radius:7px;background:#fff;font:inherit;text-align:right;padding:0 8px}
+#lines h2{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:38px 0 10px}#lines ol{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}#lines li+li{border-top:1px solid #f3ecdd}.dr{display:grid;grid-template-columns:26px minmax(120px,1.1fr) minmax(80px,1.6fr) 132px;gap:0 16px;align-items:center;width:100%;min-height:58px;border:0;background:none;font:inherit;font-size:17px;color:inherit;text-align:left;padding:0 20px;cursor:pointer}.dr:hover{background:#fdfaf3}.dr .rk{color:var(--mute);font-weight:600}.dr .nm{font-weight:700;overflow-wrap:anywhere}.dr i b{display:block;height:16px;border-radius:3px}.dr em{font-style:normal;font-weight:700;text-align:right}.dr[aria-expanded=true]{background:#fdfaf3}#calm{margin-top:10px;padding:0}
+.lw{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;padding:8px 20px 24px 62px;align-items:start;background:#fdfaf3}.lw p{margin:0;font-size:16px;line-height:1.5}.lw svg{display:block;width:100%;height:auto}.lw svg text{font:12px Archivo,system-ui,sans-serif;fill:var(--mute)}.bc+.bc{margin-top:14px}.bc em{font-style:normal;font-weight:700;margin-left:6px;white-space:nowrap}.lw .ly{margin-top:8px;color:var(--mute);font-size:14.5px}
+#foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin:34px 0 0;font-size:14.5px;color:var(--mute)}#foot a{color:var(--ink)}#saved9{margin:0!important}
+.ci{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 22px}.ci label{display:flex;align-items:center;justify-content:space-between;gap:12px}.ci input{width:140px;min-height:40px;border:1px solid #d8ccb4;border-radius:7px;padding:0 10px;font:inherit}
+@media(max-width:720px){#tabs3{grid-template-columns:minmax(0,1fr)}.dr{grid-template-columns:20px minmax(0,1fr) auto;padding:0 14px;gap:0 10px;font-size:16px}.dr i{display:none}.lw{grid-template-columns:minmax(0,1fr);gap:12px;padding:6px 14px 20px}}
+#saved9{margin:14px 0 0;color:var(--mute);font-size:14px}#saved9:empty{display:none}.cd .ly{margin-top:6px;color:var(--mute);font-size:15px}.yc{position:relative}#tops{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}#tops.one{grid-template-columns:minmax(0,1fr)}figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px}figcaption{font-size:19px;font-weight:700;line-height:1.25;margin:0 0 14px}
+.sr{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr) 84px;gap:12px;align-items:center;min-height:34px;font-size:15px}.sr i{display:block;position:relative;height:18px}.sr i b{position:absolute;top:0;bottom:0;border-radius:3px}.sr i u{position:absolute;top:-8px;bottom:-8px;width:1.5px;background:var(--ink)}.sr em{font-style:normal;font-weight:700;text-align:right}
+#res .g{color:var(--good)}#res .b{color:var(--bad)}#c1:not([hidden]){display:flex;flex-direction:column}#c1 .sb{margin:auto 0}#dh small{display:block;font-size:15px;font-weight:400;letter-spacing:0;color:var(--mute);margin-top:2px}#dh{font-size:26px;font-weight:800;letter-spacing:-.01em;margin:38px 0 14px}#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.cd{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px 20px}.cd h4{margin:0;font-size:19px;line-height:1.25;font-weight:700}.cd h4 span{white-space:nowrap}.cd svg{display:block;width:100%;height:auto;margin:12px 0 10px}.cd svg text{font:11px Archivo,system-ui,sans-serif;fill:var(--mute)}.cd p{margin:0;font-size:16px;line-height:1.45;text-wrap:pretty}
+#tellbox{margin:40px 0 10px;max-width:760px}#tellbox label{display:block;font-size:22px;font-weight:800;margin-bottom:10px}#tellbox textarea{width:100%;border:1px solid #d8ccb4;border-radius:10px;background:#fff;padding:12px 14px;font:inherit;font-size:16px}#tellbox .btn{margin-top:10px}
+@media(max-width:860px){#tops,#cards{grid-template-columns:minmax(0,1fr)}#hl{font-size:30px}}
+.step{display:grid;grid-template-columns:38px minmax(0,1fr);gap:0 16px;padding:26px 0 28px;max-width:1180px;border-bottom:1px solid var(--line)}
+.no1{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:16px;display:grid;place-items:center}
+.step h2{font-size:23px;line-height:34px;font-weight:800;margin:0 0 12px}.step .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.step .big{font-size:21px;font-weight:700;line-height:1.3;margin:0 0 6px;max-width:52ch}.step .lead{margin:0;color:var(--mute);font-size:16px;max-width:64ch}
+body:not(.on) #s2 .no1,body:not(.on) #s3 .no1{background:none;border:1.5px solid #cdbd9c;color:var(--mute)}
+.btn.big{font-size:17px;min-height:52px;padding:0 26px;margin:16px 0 0}#xerr .err{margin:14px 0 0}
+.step .tell{margin:0 0 12px}.hd2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 20px}.cnt{margin:0;font-weight:700;color:var(--mute)}
+.wl{background:#fff;border:1px solid var(--line);border-radius:12px}
+.wr{display:grid;grid-template-columns:236px minmax(0,1fr);gap:10px 28px;padding:18px 18px 20px;border-bottom:1px solid #f3ecdd}.wr:last-child{border:0}.sp{display:block;margin-top:8px}.wd{margin:6px 0 1px}.rs{margin:0 0 12px;font-size:16.5px;line-height:1.45;max-width:72ch;text-wrap:pretty}.rs.none{color:var(--mute)}.rs.old{font-size:14px;color:var(--mute);text-decoration:line-through;text-decoration-color:#b9a67f}.rs .x{min-height:26px;padding:0;color:var(--ink)}.ws{display:grid;grid-template-columns:auto minmax(220px,1fr);gap:10px 12px;align-content:start}.ws .rs,.ws .ef,.ws .own{grid-column:1/-1;margin:0}.wn .sp+small{margin-top:2px}
+.wn b{display:block;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}.wn span{display:block;font-size:14px}.wn small{display:block;font-size:13px;color:var(--mute)}.wd{font-weight:800;font-size:22px;line-height:1.25}.wd.g{color:var(--good)}.wd.b{color:var(--bad)}
+.pk{display:flex;flex-wrap:wrap;gap:6px}.pk button{min-height:40px;padding:0 12px;border:1px solid #d8ccb4;border-radius:8px;background:#fff;font-size:14px;font-weight:600}.pk button:hover{border-color:var(--ink)}.pk button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.nt{min-height:40px;width:100%;border:1px solid #d8ccb4;border-radius:8px;background:#fff;padding:0 11px}.nt::placeholder{color:#857b6e}
+.own,.ef{grid-column:1/-1;margin:0}.own{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}.own input{width:130px;min-height:40px;border:1px solid #d8ccb4;border-radius:8px;padding:0 10px;text-align:right;background:#fff}.own input[aria-invalid]{border-color:var(--bad)}.ef{font-size:14px;color:var(--mute)}
+.wf{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;margin-top:14px;font-size:14px;color:var(--mute)}.wf input{width:92px;min-height:38px;border:1px solid #d8ccb4;border-radius:7px;background:#fff;padding:0 8px;text-align:right}.wf .x{min-height:30px;padding:0 2px}
+.x.go{display:block;font-size:17px;font-weight:700;color:var(--ink);margin:20px 0 0;padding:0;min-height:44px}#more{padding-top:14px}.tg{color:var(--mute)}
+@media(max-width:1020px){.ws{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.wr{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){main{padding:0 14px 40px}.step{grid-template-columns:minmax(0,1fr);gap:8px}.step h2{margin-top:-40px;margin-left:46px}.wr{padding:14px 12px}.pk{display:grid;grid-template-columns:1fr 1fr}.pk button{padding:0 6px}}
 .drop{border:2.5px dashed #cdbd9c;border-radius:14px;background:#fff;padding:46px 24px;text-align:center}.drop b{display:block;font-size:21px;margin-bottom:6px}.drop p{margin:0 0 20px;color:var(--mute)}.drop .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-body.over .drop,body.over #app{background:var(--deep)}body.over .drop{border-color:var(--ink)}
-.how{margin-top:26px}.how summary{font-weight:700;cursor:pointer;min-height:32px}.how li{margin:6px 0}
+body.over .drop,body.over{background:var(--deep)}body.over .drop{border-color:var(--ink)}
+.how{margin-top:22px}.how summary{font-weight:700;cursor:pointer;min-height:32px}.how li{margin:6px 0}
 .err{background:var(--badbg);border-radius:8px;padding:12px 16px;margin:0 0 16px;font-size:15px}.err b{color:var(--bad)}
-/* app */
-#app{padding:18px 22px 50px}
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:18px}
 .f label,.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}.f select,.f input{min-height:42px;border:1px solid #d8ccb4;border-radius:8px;background:#fff;padding:0 10px}.f input{width:92px;text-align:right}.f .u{display:flex;align-items:center;gap:6px}
 .seg{display:flex;background:var(--deep);border-radius:9px;padding:3px}.seg button{border:0;background:none;min-height:42px;padding:0 18px;border-radius:7px;font-weight:700;color:var(--mute)}.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #5a46201f}
@@ -41,27 +70,29 @@ textarea{display:block;width:100%;border:0;padding:20px 22px;font:16px/1.55 Arch
 #extra .tw{max-height:none}
 #ch{position:relative;margin:4px 0 18px}#ch svg{display:block}#ch text{font:12px Archivo,system-ui,sans-serif;fill:var(--mute)}.lg{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px;color:var(--mute);margin-bottom:6px}.lg b{color:var(--ink);font-size:15px}.lg i{display:inline-block;width:14px;height:12px;border-radius:2px;margin-right:6px;vertical-align:middle}.tip{position:absolute;top:30px;width:150px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #5a462026;padding:9px 12px;font-size:13.5px;pointer-events:none}
 td.w,th.w{text-align:left}td.w input{width:230px;text-align:left}
-#read{margin:0 0 14px;font-size:15px;color:var(--mute)}.hint{color:var(--mute)}.hd{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin:30px 0 12px}#extra .hd h3{margin:0}#extra h3{font-size:19px;margin:28px 0 12px}#extra td.w input{width:min(300px,28vw)}#extra .big{font-size:20px;font-weight:700;margin:6px 0 14px;max-width:60ch}.big .g{color:var(--good)}.big .b{color:var(--bad)}.ck{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:6px}.chk{display:flex;gap:8px;align-items:center;min-height:42px}.chk input{width:18px;height:18px;flex:none;accent-color:var(--ink)}.rem{align-items:flex-start;margin-top:22px;max-width:74ch}.rem input{margin-top:3px}
+#read{margin:0 0 12px;font-size:15px;color:var(--mute)}.hint{color:var(--mute)}.hd{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin:30px 0 12px}#extra .hd h3{margin:0}#extra h3{font-size:19px;margin:28px 0 12px}#extra td.w input{width:min(300px,28vw)}#extra .big{font-size:20px;font-weight:700;margin:6px 0 14px;max-width:60ch}.big .g{color:var(--good)}.big .b{color:var(--bad)}.ck{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:6px}.chk{display:flex;gap:8px;align-items:center;min-height:42px}.chk input{width:18px;height:18px;flex:none;accent-color:var(--ink)}.rem{align-items:flex-start;margin-top:22px;max-width:74ch}.rem input{margin-top:3px}
 .note{font-size:14px;color:var(--mute);margin:12px 0 0;max-width:80ch}
-#demoBar{background:var(--deep);border-radius:10px;padding:13px 18px;margin-bottom:18px;max-width:none}
+#demoBar{margin:0 0 6px;font-size:16px}
 #fb{margin-top:40px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 26px;max-width:760px}#fb h3{font-size:21px;margin:0 0 4px}#fb>p{margin:0 0 16px;color:var(--mute)}#fb>label{display:block;font-weight:700;margin:18px 0 6px}#fb textarea{border:1px solid #d8ccb4;border-radius:8px;padding:12px 14px}#fb .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#fb .note{margin:12px 0 0}#fb .fberr{color:var(--bad);font-weight:600;margin:8px 0 0}.fbr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:6px 0;border-bottom:1px solid #f3ecdd}.fbr button{padding:0 14px;min-height:40px}.fbr .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .n{border:0;background:none;padding:4px 0;font:inherit;color:inherit;text-decoration:underline dotted #b9a67f;text-underline-offset:4px;text-decoration-thickness:1px}.n:hover{text-decoration-style:solid;text-decoration-color:currentColor}#kpi b .n{padding:0}#kpi .n{display:inline}
 dialog{border:1px solid var(--line);border-radius:14px;padding:24px 26px;width:min(860px,94vw);max-height:86vh;overflow:auto;color:inherit;background:#fff}dialog::backdrop{background:#2a252066}.dh{display:flex;gap:16px;align-items:start;justify-content:space-between}.dh h3{font-size:23px;margin:0}.dh p{margin:3px 0 0;color:var(--mute)}dialog>p{max-width:70ch}dialog li{margin:10px 0;max-width:68ch}dialog .tw{margin-top:14px;max-height:none}dialog td.w{white-space:normal;font-size:13.5px;color:var(--mute);min-width:230px;overflow-wrap:anywhere}
-.three{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 26px}.three li{color:var(--mute)}.three b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}@media(max-width:700px){.three{grid-template-columns:1fr}}
-#read .x{min-height:26px;padding:0;color:var(--ink)}
 #files{margin-top:30px}#files h3{font-size:17px;margin:0 0 10px}.fr{display:grid;grid-template-columns:minmax(160px,1.4fr) 150px minmax(140px,1fr) minmax(200px,1.5fr) auto;gap:8px 14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px}.fr select,.fr input{min-height:40px;border:1px solid #d8ccb4;border-radius:7px;padding:0 9px;width:100%;background:#fff}.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}.x{border:0;background:none;min-height:40px;padding:0 8px;text-decoration:underline;color:var(--mute)}
-@media(max-width:820px){.fr{grid-template-columns:1fr 1fr}#empty h2{font-size:27px}}
+@media(max-width:820px){.fr{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<header><h1>Budget Desk</h1><span class="safe">Your files stay on this computer. Nothing is uploaded.</span><span class="sp"></span>
-  <button class="btn" id="add" hidden>Add files</button><button class="btn pri" id="xl" hidden>Download Excel</button><button class="btn" id="fbgo" hidden>Give feedback</button><button class="x" id="reset" hidden>Start over</button></header>
+<header><h1>Budget Desk</h1><span class="safe">Your files stay on this computer. Nothing is uploaded.</span><span class="sp1"></span><button class="btn pri" id="get" hidden>Download Excel</button><button class="x" id="reset" hidden>Start over</button></header>
 <input type="file" id="pick" multiple accept=".xlsx,.xlsm,.xls,.xlsb,.csv" hidden>
-<div id="errs"></div>
-<section id="empty">
-  <h2>Drop in your Excel files. Get the month's report.</h2>
-  <p>Drop in all your schools at once, or a whole folder. You get actuals against budget for each school, what's off, a write-up and a finished Excel file.</p>
-  <div class="drop"><b>Drop files here</b><p>Excel or CSV</p><div class="row"><button class="btn pri" id="choose">Choose files</button><button class="btn" id="demo">Try it with made-up numbers</button></div></div>
-  <ol class="three"><li><b>You drop in files</b>Your monthly Excel exports, as they are.</li><li><b>It adds and compares</b>Plain math on your computer. No AI, and nothing is uploaded.</li><li><b>You check and send</b>Click any number to see the file and cell it came from.</li></ol>
-  <details class="how"><summary>What it can read, and how to export from QuickBooks</summary><ul>
+<main>
+  <div id="errs"></div><div id="xerr"></div>
+  <div id="empty"><div class="drop"><b>Drop your Excel files here</b><p>Your actuals and your budget. You'll see what's off, why, and where the year is heading.</p><div class="row"><button class="btn pri" id="choose">Choose files</button><button class="btn" id="demo">See an example</button></div></div></div>
+  <section id="res" hidden>
+    <p id="demoBar" hidden>This is an example with made-up schools. Drop your own files anywhere on the page.</p>
+    <div id="pickbar" hidden><label for="view">Show</label><select id="view"></select></div>
+    <h2 id="hl"></h2><div id="warn"></div><button class="x go" id="morego" aria-expanded="false" aria-controls="more" hidden>Fix it</button>
+    <div id="tabs3" role="group" aria-label="Month, forecast or budget"></div><div id="grow" hidden></div>
+    <div id="lines"></div>
+    <p id="foot"><span id="saved9"></span><a href="mailto:selzerwilson@gmail.com?subject=Budget%20Desk%3A%20what%20I%20want">Tell Wilson what you want changed</a></p>
+  </section>
+  <details class="how" id="help"><summary>What it can read, and how to export from QuickBooks</summary><ul>
     <li>Excel files with one column per month, or one file per month with the month in its title or name.</li>
     <li>Actuals and budget can be separate files, separate tabs, or side by side in one file.</li>
     <li>One file per school, one tab per school, or every school side by side in one report (by class or location).</li>
@@ -69,22 +100,23 @@ dialog{border:1px solid var(--line);border-radius:14px;padding:24px 26px;width:m
     <li>If the month isn't over yet, it's left out until it is.</li></ul><p><b>From QuickBooks Desktop:</b></p><ol>
     <li>Open Reports, then Budgets &amp; Forecasts, then <b>Budget vs. Actual</b>. Pick your budget.</li>
     <li>Choose the layout by <b>month</b>, or by <b>class</b> if each school is a class. By class, set the dates to one month.</li>
-    <li>Choose Excel, then Create New Worksheet.</li></ol><p><b>From QuickBooks Online:</b></p><ol>
+    <li>Choose Excel, then Create New Worksheet.</li></ol><p><b>For the reasons:</b> run <b>Transaction Detail by Account</b>. In Desktop it's under Reports, then Accountant &amp; Taxes. In Online it's under For my accountant. Include the Class or Location column if you have one, and the last three or four months.</p><p><b>From QuickBooks Online:</b></p><ol>
     <li>Open Reports and run <b>Profit and Loss</b>. Set the dates to this year, and show columns by <b>Months</b>.</li>
     <li>Export to Excel.</li>
     <li>Do the same with <b>Budget Overview</b>, by month, or export <b>Budget vs. Actuals</b> by month instead of both.</li></ol></details>
-</section>
-<main id="app" hidden>
-  <div id="demoBar" hidden><b>You're looking at three made-up schools.</b> To see yours, drop your Excel files anywhere on this page. They stay on your computer.</div>
+<section id="more" aria-label="Fix a file" hidden>
+  <div id="got"><p id="read"></p><button class="btn" id="add">Add files</button></div><div id="why" hidden></div><div id="out" hidden></div><div hidden><button id="mine"></button><button id="xl"></button><p id="xlnote"></p></div>
   <div class="bar"><div class="seg" id="tabs" role="group" aria-label="View"></div>
     <div class="f"><label for="ent">School</label><select id="ent"></select></div>
     <div class="f"><label for="yr">Year</label><select id="yr"></select></div>
-    <div class="f"><label for="thru">Actuals through</label><select id="thru"></select></div></div>
-  <p id="read"></p><div id="warn"></div><p id="say" role="status"></p><div class="k" id="kpi"></div><div class="opts" id="opts"></div><div id="ch"></div><div class="tw" id="tw"></div><p class="note" id="note"></p><section id="extra"></section>
+    <div class="f"><label for="thru">Actuals through</label><select id="thru"></select></div>
+    <button class="btn" id="xl1" hidden></button><button class="x" id="howgo">How this works</button></div>
+  <p id="say" role="status"></p><div class="k" id="kpi"></div><div class="opts" id="opts"></div><div id="ch"></div><div class="tw" id="tw"></div><p class="note" id="note"></p><section id="extra"></section>
   <section id="files"></section>
-  <section id="fb"><h3>What should change?</h3><p>This is a first version, so please be blunt. Pick one for each part, then write what's wrong or missing.</p><div id="fbrows"></div>
+  <section id="fb" hidden><h3>Give feedback</h3><p>This is a first version, so please be blunt. Pick one for each part, then write what's wrong or missing.</p><div id="fbrows"></div>
     <label for="fbt">What's wrong, missing, or different from how you do it today?</label><textarea id="fbt" rows="4"></textarea><p class="fberr" id="fberr" role="alert" hidden>Pick or write something first.</p>
     <div class="row"><button class="btn pri" id="fbmail">Email this to Wilson</button><button class="btn" id="fbcopy">Copy it instead</button></div><p class="note">The email has only what you pick and write here. Nothing from your files goes in it.</p></section>
+  </section>
 </main>
 <dialog id="src" aria-label="Where this number came from"></dialog>
 <dialog id="how" aria-labelledby="howh"><div class="dh"><h3 id="howh">How this works</h3><button class="btn" data-close="1">Close</button></div>
@@ -92,8 +124,9 @@ dialog{border:1px solid var(--line);border-radius:14px;padding:24px 26px;width:m
   <li><b>It reads your files.</b> It takes each income and cost line, adds them up itself, and checks the answer against the profit line in your file. If they don't match, it tells you.</li>
   <li><b>It matches budget to actuals.</b> It goes by school name and account name. If two names don't match, you can pair them under Your files.</li>
   <li><b>It compares them.</b> Difference is actual minus budget. Green helps profit and rust hurts it.</li>
-  <li><b>It forecasts the rest of the year.</b> It uses your real months, then the average of the last three. You can switch that or change any line.</li>
-  <li><b>It starts next year's budget.</b> It takes this year's forecast and raises each line by a percent you choose.</li></ol>
+  <li><b>It drafts a likely reason.</b> For each line that's off, it looks for the things an analyst would: a bill that landed a month late, a one-time jump, a new level that stuck, a cost in the wrong account, or the same change at every school. With the transaction list, it names the vendor and date. These are fixed rules, not AI, and they can be wrong, so check them.</li>
+  <li><b>It forecasts the rest of the year.</b> It uses your real months, then the average of the last three. You can switch that or change any line. A line in step 2 follows the button there:<ul><li><b>One-time:</b> the rest of the year goes back to budget, and next year starts from budget.</li><li><b>Will keep happening:</b> the rest of the year and next year use the average of the last three months.</li><li><b>Just timing:</b> the rest of the year makes up the difference, so the full year lands on budget. Next year starts from budget.</li><li><b>My own number:</b> you type an amount for each month. The rest of the year and next year use it.</li></ul></li>
+  <li><b>It starts next year's budget.</b> It takes this year's forecast, or your pick, and raises each line by a percent you choose.</li></ol>
   <p>The Excel download has live formulas and a tab that lists the file and cells behind every line, so you can check it yourself.</p></dialog>
-<script src="exceljs.min.js"></script><script src="core.js"></script><script src="sample.js"></script><script src="app.js"></script>
+<script src="exceljs.min.js?v=12"></script><script src="core.js?v=12"></script><script src="why.js?v=12"></script><script src="fill.js?v=12"></script><script src="sample.js?v=12"></script><script src="app.js?v=12"></script>
 </body></html>

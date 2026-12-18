@@ -208,7 +208,7 @@
 
     function readLines(from, first, cols, kind, entity, company, y) {
       const get = (r, c) => (rows[r - 1] || [])[c - 1], ev = makeEval(get), problems = [], said = notes.slice();
-      let sec = null, cost = false; const lines = [], stack = [], reported = {}, stats = { kids: {}, cap: {} };
+      let sec = null, cost = false; const lines = [], stack = [], reported = {}, stats = { kids: {}, cap: {} }, sums = [];
       for (let r = from; r < rows.length; r++) {
         const row = rows[r] || []; let label = '', col = 0, pad = 0;
         for (let c = 0; c < first; c++) { const v = raw(row[c]); if (v == null || !String(v).trim()) continue; if (label && !/^[\d.\-]+$/.test(label.trim())) break; label = String(v); col = c; pad = row[c].i || 0; }
@@ -227,9 +227,10 @@
           if (/^(other|non-?operating) expenses?$/.test(low)) { go('otherExpense'); continue; }
           if (/^other income\/expenses?$/.test(low)) continue;
         }
-        if (/^net (income|earnings|profit|surplus)\b|^(profit|surplus)( ?[/(].*)?$|^net$/.test(low)) { if (has) { reported.net = vals; reported.netY = yv; } continue; }
-        if (/^gross (profit|margin)\b|^net (ordinary|operating|other) (income|profit)|^operating (income|profit)\b|^ebitda?\b/.test(low)) { if (sec === 'income') sec = 'expense'; continue; }
+        if (/^net (income|earnings|profit|surplus)\b|^(profit|surplus)( ?[/(].*)?$|^net$/.test(low)) { if (has) { reported.net = vals; reported.netY = yv; sums.push({ r: r + 1, t: 'net' }); } continue; }
+        if (/^gross (profit|margin)\b|^net (ordinary|operating|other) (income|profit)|^operating (income|profit)\b|^ebitda?\b/.test(low)) { if (has && !/ebitda|other/.test(low)) sums.push({ r: r + 1, t: /^gross/.test(low) ? 'gross' : 'operating' }); if (sec === 'income') sec = 'expense'; continue; }
         if (/^total\b|\btotals?$|^sub-?total/.test(low)) {
+          if (has) sums.push({ r: r + 1, t: 'total', n: low.replace(/^(sub-?)?total (for |of )?|^sub-?total$| (sub-?)?totals?$/g, '').trim(), sec });
           if (/^total (for )?(operating |gross )?(income|revenues?|sales)$|^(income|revenues?) totals?$/.test(low)) { reported.income = vals; if (sec === 'income' || !sec) { sec = 'expense'; stack.length = 0; } }
           if (/^total (for )?(operating )?(expenses?|expenditures?|costs?)$|^expenses? totals?$/.test(low)) reported.expense = vals;
           continue;
@@ -250,9 +251,9 @@
         else lines.push({ key: sec + '|' + path.map(norm).join(' > '), name, path, section: sec, months, cells, ytd, ycells: ytd == null ? [] : [A1(r, y.c)] });
       }
       if (!lines.length) throw Error("I found the columns but no account lines. Make sure it's a Profit and Loss or a budget.");
-      const total = l => Object.values(l.months).reduce((p, q) => p + q, 0) + (l.ytd || 0), costs = lines.filter(l => !isIncome(l.section));
+      let flip = false; const total = l => Object.values(l.months).reduce((p, q) => p + q, 0) + (l.ytd || 0), costs = lines.filter(l => !isIncome(l.section));
       if (!costs.length && lines.length > 3) problems.push("where costs start. Put the word Expenses on its own row above them");
-      if (costs.length && costs.reduce((p, l) => p + total(l), 0) < 0) { costs.forEach(l => { for (const k in l.months) l.months[k] = -l.months[k]; if (l.ytd) l.ytd = -l.ytd; }); if (reported.expense) reported.expense = reported.expense.map(v => (v == null ? v : -v)); said.push('Costs were typed as negatives, so I flipped them'); }
+      if (costs.length && costs.reduce((p, l) => p + total(l), 0) < 0) { flip = true; costs.forEach(l => { for (const k in l.months) l.months[k] = -l.months[k]; if (l.ytd) l.ytd = -l.ytd; }); if (reported.expense) reported.expense = reported.expense.map(v => (v == null ? v : -v)); said.push('Costs were typed as negatives, so I flipped them'); }
       const keys = cols.map(x => x.key), mine = k => lines.reduce((a, l) => a + (isIncome(l.section) ? 1 : -1) * (l.months[k] || 0), 0);
       const simple = !lines.some(l => l.section !== 'income' && l.section !== 'expense');
       const net = reported.net && reported.net.some(v => v != null) ? reported.net : simple && reported.income && reported.expense ? reported.income.map((v, i) => (v || 0) - (reported.expense[i] || 0)) : null;
@@ -261,7 +262,7 @@
       if (y && reported.netY != null) { const d = Math.abs(lines.reduce((a, l) => a + (isIncome(l.section) ? 1 : -1) * (l.ytd || 0), 0) - reported.netY); if (d > 1) { check.ok = false; if (d > check.off) { check.off = d; check.month = y.key; check.ytd = true; } } else if (check.ok == null) check.ok = true; }
       // a month that isn't over yet would look like a terrible month, so actuals leave it out
       const partial = cols.filter(x => x.partial || (kind === 'actual' && x.key >= thisMonth && lines.some(l => l.months[x.key]))).map(x => x.key);
-      return { kind, entity, company, file: fileName, sheet: sheetName || '', lines, months: keys, partial, check, problems: [...new Set(problems)], notes: said, stats, ytdAt: y && lines.some(l => l.ytd) ? y.key : null };
+      return { kind, entity, company, file: fileName, sheet: sheetName || '', lines, months: keys, partial, check, problems: [...new Set(problems)], notes: said, stats, ytdAt: y && lines.some(l => l.ytd) ? y.key : null, head: from, heads: Array.from(rows[from - 1] || [], x => text(raw(x))), sums, flip };
     }
   }
   const MONTHWORD = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b\.?/gi;
@@ -369,26 +370,54 @@ function entityFor(file, sheet, titles) {
 
   /* The whole model for one view.
      opt: {year, through (last month index 0-11), method: 'avg3'|'budget'|'lastyear', growth: {income, cost}, adj: {key: pct}, next: {income, payroll, other}, nextAdj: {key: pct}} */
+  /* opt.picks: what she said about each line at one school, {account: {k, n}}.
+       once = the rest of the year goes back to budget, and next year starts from budget
+       keep = the rest of the year and next year run at the recent pace
+       time = the rest of the year makes up the difference, so the year lands on budget
+       mine = n dollars a month from here, and next year starts there
+     No pick: the forecast setting, and next year follows this year's forecast. */
   function model(actual, budget, opt) {
+    const solo = c => { const k = Object.keys(c || {}); return k.length === 1 ? c[k[0]] : null; }, ca = solo(actual.cover), cb = solo(budget.cover);
     const y = opt.year * 12, all = new Map();
     [actual, budget].forEach((s, w) => s.lines.forEach(l => { let x = all.get(l.key); if (!x) all.set(l.key, x = { key: l.key, name: l.name, path: l.path, section: l.section, a: {}, b: {} }); x[w ? 'b' : 'a'] = l.months; x[w ? 'sb' : 'sa'] = l.src || {}; x[w ? 'yb' : 'ya'] = l.yt; x[w ? 'ysb' : 'ysa'] = l.ysrc; }));
     const T = opt.through, lines = [...all.values()].map(x => {
       const act = [], bud = [], fc = [];
       for (let i = 0; i < 12; i++) { act.push(x.a[y + i] || 0); bud.push(x.b[y + i] || 0); }
-      const from = Math.max(0, T - 2), avg = T < 0 ? 0 : act.slice(from, T + 1).reduce((p, q) => p + q, 0) / (T + 1 - from);
+      const rec = []; for (let i = Math.max(0, T - 2); i <= T; i++) if (i === T || !ca || !ca.miss.includes(i)) rec.push(i); // months with no file don't count as zero
+      const avg = rec.length ? rec.reduce((p, i) => p + act[i], 0) / rec.length : 0;
       const pct = opt.adj[x.key] != null ? opt.adj[x.key] : isIncome(x.section) ? opt.growth.income : opt.growth.cost;
-      for (let i = 0; i < 12; i++) fc.push(i <= T ? act[i] : (opt.method === 'budget' ? bud[i] : opt.method === 'lastyear' ? (x.a[y - 12 + i] || 0) : avg) * (1 + pct / 100));
       const upto = v => v.slice(0, T + 1).reduce((p, q) => p + q, 0), ya = x.ya == null ? upto(act) : x.ya, yb = x.yb == null ? upto(bud) : x.yb;
       const lumpA = ya - upto(act), lumpB = yb - upto(bud); // earlier months that only came as one total
+      const said = (opt.picks && opt.picks[x.key]) || null, whole = !cb || !cb.after.length, left = 11 - T;
+      let pick = T < 0 || !said || (said.k === 'mine' && said.n == null) ? null : said.k, stuck = false;
+      if ((pick === 'once' || pick === 'time') && !whole) { pick = null; stuck = true; } // the budget stops early, so there's nothing to go back to
+      const noA = ca && !ca.y ? ca.miss : [], gone = cb ? cb.miss : [], noB = cb && !cb.y ? gone : [];
+      const behind = (ya - noB.reduce((p, i) => p + (i <= T ? act[i] : 0), 0)) - (yb - noA.reduce((p, i) => p + (i <= T ? bud[i] : 0), 0));
+      const pace = avg * (1 + pct / 100), base = act.map((v, i) => (i <= T ? v : opt.method === 'budget' ? bud[i] : opt.method === 'lastyear' ? (x.a[y - 12 + i] || 0) : avg));
+      for (let i = 0; i < 12; i++) fc.push(i <= T ? act[i] : pick === 'once' ? bud[i] : pick === 'keep' ? pace : pick === 'time' ? bud[i] - behind / left : pick === 'mine' ? said.n : base[i] * (1 + pct / 100));
       const outlook = fc.reduce((p, q) => p + q, 0) + lumpA;
+      // a lasting change keeps the budget's own seasons: summer stays low, at the level the last few months have run
+      const rb = rec.reduce((p, i) => p + bud[i], 0), scale = whole && !noB.length && !gone.length && rb > 0 && bud.every(v => v > 0) ? rec.reduce((p, i) => p + act[i], 0) / rb : null;
+      const start = pick === 'once' || pick === 'time' ? bud.map((v, i) => (noB.includes(i) ? fc[i] : v + (gone.includes(i) ? lumpB / gone.length : 0))) : pick === 'keep' ? (scale != null ? bud.map(v => v * scale * (1 + pct / 100)) : bud.map(() => pace)) : pick === 'mine' ? bud.map(() => said.n) : fc;
+      const startYear = start.reduce((p, q) => p + q, 0) + (pick ? 0 : lumpA);
       const pay = !isIncome(x.section) && PAY.test(x.path.map(norm).join(' | '));
       const itda = !pay && ITDA.test(norm(x.name)), perKid = !isIncome(x.section) && !pay && PERKID.test(norm(x.name));
       const npct = opt.nextAdj[x.key] != null ? opt.nextAdj[x.key] : isIncome(x.section) ? opt.next.income : pay ? opt.next.payroll : opt.next.other;
       const adm = !isIncome(x.section) && (opt.admin && opt.admin[x.key] != null ? opt.admin[x.key] : ADMIN.test(norm(x.name)));
-      return { key: x.key, name: x.name, path: x.path, section: x.section, sa: x.sa || {}, sb: x.sb || {}, adm, pay, itda, perKid, act, bud, fc, pct, outlook, budgetYear: bud.reduce((p, q) => p + q, 0) + lumpB, thru: T, ya, yb, lumpA, lumpB, ysa: x.ysa || [], ysb: x.ysb || [], npct, next: fc.map(v => v * (1 + npct / 100)), nextYear: outlook * (1 + npct / 100), sign: isIncome(x.section) ? 1 : -1 };
+      return { key: x.key, name: x.name, path: x.path, section: x.section, sa: x.sa || {}, sb: x.sb || {}, adm, pay, itda, perKid, act, bud, fc, pct, outlook, budgetYear: bud.reduce((p, q) => p + q, 0) + lumpB, thru: T, ya, yb, lumpA, lumpB, ysa: x.ysa || [], ysb: x.ysb || [], npct, pick, stuck, said, avg, rec, scale, noA, noB, gone, whole, behind, base, start, startYear, by: pick || stuck ? [{ e: opt.who || '', pick, stuck, n: said.n }] : [], next: start.map(v => v * (1 + npct / 100)), nextYear: startYear * (1 + npct / 100), sign: isIncome(x.section) ? 1 : -1 };
     }).filter(l => [...l.act, ...l.bud, ...l.fc, l.ya, l.yb].some(v => Math.abs(v) > 0.004));
     lines.sort((p, q) => SECTIONS.indexOf(p.section) - SECTIONS.indexOf(q.section));
     return { lines, through: T };
+  }
+  // Several schools as one: every line is the schools added together, so a pick at one school only moves that school
+  function together(list) {
+    const m = new Map(), add = (a, b) => a.map((v, i) => v + b[i]), src = (a, b) => { const o = { ...a }; for (const k in b) o[k] = (o[k] || []).concat(b[k]); return o; };
+    list.forEach(q => q.lines.forEach(l => { const x = m.get(l.key); if (!x) { m.set(l.key, { ...l, pick: null, stuck: false, said: null, n: 1, moves: l.pick && l.pick !== 'keep' ? 0 : 1 }); return; }
+      ['act', 'bud', 'fc', 'base', 'start', 'next'].forEach(k => { x[k] = add(x[k], l[k]); });
+      ['outlook', 'budgetYear', 'ya', 'yb', 'lumpA', 'lumpB', 'avg', 'startYear', 'nextYear'].forEach(k => { x[k] += l[k]; });
+      x.sa = src(x.sa, l.sa); x.sb = src(x.sb, l.sb); x.ysa = x.ysa.concat(l.ysa); x.ysb = x.ysb.concat(l.ysb); x.by = x.by.concat(l.by); x.n++; if (!l.pick || l.pick === 'keep') x.moves++; }));
+    const lines = [...m.values()].sort((p, q) => SECTIONS.indexOf(p.section) - SECTIONS.indexOf(q.section));
+    return { lines, through: list[0] ? list[0].through : -1 };
   }
   /* What one more child is worth, from the average of the last 3 months with actuals.
      All regular income counts as coming from children. Payroll, rent and the rest hold still. */
@@ -415,6 +444,6 @@ function entityFor(file, sheet, titles) {
     return { a, b, d, p, good, flag: Math.abs(d) >= lim.usd && (p == null || Math.abs(p) >= lim.pct / 100) };
   }
   const sum = (lines, f) => lines.reduce((p, l) => p + f(l), 0);
-  const api = { headerLines, kidMath, whatIf, parseAll, dropTotals, pairSchools, canon, norm, MONTHS, SECTIONS, SECNAME, isIncome, parseMonth, monthLabel, parseGrid, parseCSV, combine, model, variance, sum, entityName, num };
+  const api = { together, headerLines, kidMath, whatIf, parseAll, dropTotals, pairSchools, canon, norm, MONTHS, SECTIONS, SECNAME, isIncome, parseMonth, monthLabel, parseGrid, parseCSV, combine, model, variance, sum, entityName, num };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);
